@@ -40,6 +40,9 @@ func parseStations(rawData []byte) ([]models.Station, error) {
 		}
 
 		stations = append(stations, models.Station{Name: name, X: uint32(x), Y: uint32(y)})
+		if len(stations) > 10000 {
+			return nil, fmt.Errorf("Error: Too many stations, maximum 10000")
+		}
 
 	}
 	return stations, nil
