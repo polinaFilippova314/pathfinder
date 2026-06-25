@@ -10,7 +10,7 @@ func buildStationMap(stations []models.Station) (map[string]uint16, error) {
 
 	for i, station := range stations {
 		if v, exists := stationMap[station.Name]; exists {
-			return nil, fmt.Errorf("Error: Two stations have the same name %s", v)
+			return nil, fmt.Errorf("Error: Two stations have the same name %s", stations[v].Name)
 		}
 		stationMap[station.Name] = uint16(i)
 	}
