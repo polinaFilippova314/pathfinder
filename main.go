@@ -3,11 +3,11 @@ package main
 import (
 	"fmt"
 	"os"
-	"pathfinder/internal/cli"
-	"pathfinder/internal/graph"
-	"pathfinder/internal/parser"
-	"pathfinder/internal/pathfinder"
-	"pathfinder/internal/scheduler"
+	"pathfinder/cli"
+	"pathfinder/graph"
+	"pathfinder/parser"
+	"pathfinder/pathfinder"
+	"pathfinder/scheduler"
 )
 
 func main() {

@@ -1,7 +1,7 @@
 package graph
 
 import (
-	"pathfinder/internal/models"
+	"pathfinder/models"
 )
 
 func Create(rawData [][]byte) (models.Graph, error) {
@@ -18,7 +18,6 @@ func Create(rawData [][]byte) (models.Graph, error) {
 		return graph, err
 	}
 	graph.StationMap = stationMap
-
 
 	connections, connMap, err := parseConnections(rawData[1], graph.StationMap)
 	if err != nil {

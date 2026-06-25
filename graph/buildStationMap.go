@@ -2,7 +2,7 @@ package graph
 
 import (
 	"fmt"
-	"pathfinder/internal/models"
+	"pathfinder/models"
 )
 
 func buildStationMap(stations []models.Station) (map[string]uint16, error) {

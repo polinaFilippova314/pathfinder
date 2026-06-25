@@ -2,11 +2,12 @@ package graph
 
 import (
 	"fmt"
-	"pathfinder/internal/models"
+	"pathfinder/models"
 	"strconv"
 	"strings"
 )
-func parseStations(rawData []byte) ([]models.Station, error){
+
+func parseStations(rawData []byte) ([]models.Station, error) {
 	stations := []models.Station{}
 	for _, stat := range strings.Split(string(rawData), "\n") {
 		parts := strings.Split(stat, ",")

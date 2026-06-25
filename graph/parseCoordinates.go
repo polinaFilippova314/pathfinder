@@ -2,7 +2,7 @@ package graph
 
 import (
 	"fmt"
-	"pathfinder/internal/models"
+	"pathfinder/models"
 )
 
 func parseCoordinates(stations []models.Station) (map[models.Coordinate]uint16, error) {

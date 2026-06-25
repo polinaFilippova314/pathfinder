@@ -1,6 +1,6 @@
 package scheduler
 
-import "pathfinder/internal/models"
+import "pathfinder/models"
 
 func Flow(paths []models.Path, num int) ([]models.Turn, error) {
 

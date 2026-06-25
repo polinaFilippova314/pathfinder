@@ -1,7 +1,7 @@
 package pathfinder
 
 import (
-	"pathfinder/internal/models"
+	"pathfinder/models"
 )
 
 func Find(start string, end string, graph models.Graph) ([]models.Path, error) {

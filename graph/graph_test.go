@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"pathfinder/internal/models"
+	"pathfinder/models"
 )
 
 func TestCreateValidDataBuildsGraph(t *testing.T) {

@@ -1,7 +1,7 @@
 package cli
 
 import (
-	"pathfinder/internal/models"
+	"pathfinder/models"
 )
 
 func Print(data []models.Turn) {
