@@ -6,4 +6,5 @@ type Station struct {
 	Y               uint32
 	DistanceToEnd   int
 	DistanceToStart int
+	Capacity 		int32
 }
