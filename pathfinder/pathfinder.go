@@ -2,74 +2,58 @@ package pathfinder
 
 import (
 	"fmt"
+	"math"
 	"pathfinder/models"
 )
 
-type Dinic struct {
-	Level []int
-	Work []int
-	Queue []models.FlowNodeID
-	Graph [][]models.FlowEdge
-}
-
-func PekkoFind(start string, end string, trains int, g models.Graph) ([]models.Path, error) {
-	si, exists := g.StationMap[start]
-	if !exists {
-		return nil, fmt.Errorf("Error: Start station does not exist - %s",start)
-	}
-	ei, exists := g.StationMap[end]
-	if !exists {
-		return nil, fmt.Errorf("Error: End station does not exist - %s",end)
+func PekkoFind(start string, end string, g models.Graph) ([]models.Path, error) {
+	if err := checkStationsExist(start, end, g); err != nil {
+		return nil, err
 	}
 
-	visited := make(map[uint16]struct{})
+	g.DistanceFromStart = BFS(start, end, g)
+	g.DistanceToEnd = BFS(end, start, g)
 
-	fmt.Println(si,ei,visited)
-
-
-	if g.Stations[g.StationMap[start]].DistanceToEnd == 0 {
-		return nil, fmt.Errorf("Error: No path from between %s and %s", start, end)
+	if err := checkPathExists(start, end, g); err != nil {
+		return nil, err
 	}
+	PruneStations(&g)
+
 	return nil, nil
 }
 
-func pekkoDijkstra(start string, end string, g *models.Graph) (*models.Graph, error) {
-
-	return g, nil
+func checkStationsExist(start string, end string, g models.Graph) error {
+	_, exists := g.StationMap[start]
+	if !exists {
+		return fmt.Errorf("Error: Start station does not exist - %s", start)
+	}
+	_, exists = g.StationMap[end]
+	if !exists {
+		return fmt.Errorf("Error: End station does not exist - %s", end)
+	}
+	return nil
 }
 
-func pekkoDinic() {
-
+func checkPathExists(start string, end string, g models.Graph) error {
+	endID := g.StationMap[end]
+	if g.DistanceFromStart[endID] == math.MaxUint32 {
+		return fmt.Errorf("Error: No path between start and end stations [%v][%v]", start, end)
+	}
+	return nil
 }
 
-func NewDinic(count int) *Dinic {
-	return &Dinic{
-			Graph: make([][]models.Edge, count),
-			Level: make([]int, count),
-			Work:  make([]int, count),
-		}
-}
+func PruneStations(g *models.Graph) {
+	prunedStations := []models.Station{}
+	prunedDTE := []uint32{}
+	prunedDFS := []uint32{}
 
-func (d *Dinic) AddEdge(from, to uint32, cap uint16, info models.EdgeInfo) {
-	if cap <= 0 {
-		return
+	for i, v := range g.Stations {
+		if g.DistanceToEnd[i] == math.MaxUint32 || g.DistanceFromStart[i] == math.MaxUint32 {continue}
+		prunedStations = append(prunedStations, v)
+		prunedDTE = append(prunedDTE, g.DistanceToEnd[i])
+		prunedDFS = append(prunedDFS, g.DistanceFromStart[i])
 	}
-
-	forward := models.FlowEdge{
-		To:          to,
-		From:         uint32(len(d.Graph[to])),
-		Cap:         cap,
-		OriginalCap: cap,
-		Info:        info,
-	}
-
-	reverse := models.FlowEdge{
-		To:          from,
-		From:         uint32(len(d.Graph[from])),
-		Cap:         0,
-		OriginalCap: 0,
-	}
-
-	d.Graph[from] = append(d.Graph[from], forward)
-	d.Graph[to] = append(d.Graph[to], reverse)
+	g.Stations = prunedStations
+	g.DistanceFromStart = prunedDFS
+	g.DistanceToEnd = prunedDTE
 }

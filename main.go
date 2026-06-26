@@ -27,12 +27,12 @@ func main() {
 		fmt.Fprint(os.Stderr, err)
 	}
 	//create paths for start and end stations
-	paths, err := pathfinder.Find(args.StartStation, args.EndStation, graph)
+	paths, err := pathfinder.PekkoFind(args.StartStation, args.EndStation, graph)
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
 	}
-	//create a da
 
+	//create a slice of turns to use as our final result
 	data, err := scheduler.Flow(paths, args.NumberOfTrains)
 	cli.Print(data)
 }
