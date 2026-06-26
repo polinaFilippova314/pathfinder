@@ -7,17 +7,15 @@ import (
 	"pathfinder/models"
 )
 
-func BFS(start string, end string, g models.Graph) []uint32 {
+func BFS(start uint16, end uint16, g models.Graph) []uint32 {
 	distances := make([]uint32, len(g.Stations))
 	for i := range distances {
 		distances[i] = math.MaxUint32
 	}
 
-	startID := g.StationMap[start]
-	endID := g.StationMap[end]
-	distances[startID] = 0
+		distances[start] = 0
 
-	buffer := []uint16{startID}
+	buffer := []uint16{start}
 
 	for len(buffer) != 0 {
 		current := buffer[0]
@@ -27,9 +25,8 @@ func BFS(start string, end string, g models.Graph) []uint32 {
 			if distances[v] != math.MaxUint32 {
 				continue
 			}
-			if v == endID {continue}
-
 			distances[v] = distances[current] + 1
+			if v == end {continue}
 			buffer = append(buffer, v)
 		}
 	}

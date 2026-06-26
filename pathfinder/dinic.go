@@ -1,6 +1,7 @@
 package pathfinder
 
 import (
+	"math"
 	"pathfinder/models"
 )
 
@@ -12,7 +13,7 @@ type Dinic struct {
 }
 
 
-func DinicMaxFlow() {
+func DinicMaxFlow(start uint16, end uint16, g models.Graph) int {
 
 }
 

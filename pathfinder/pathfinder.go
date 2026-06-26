@@ -6,8 +6,9 @@ import (
 	"pathfinder/models"
 )
 
-func PekkoFind(start string, end string, g models.Graph) ([]models.Path, error) {
-	if err := checkStationsExist(start, end, g); err != nil {
+func PekkoFind(startString string, endString string, g models.Graph) ([]models.Path, error) {
+	start, end, err := checkStationsExist(startString, endString, g)
+	if err != nil {
 		return nil, err
 	}
 
@@ -22,21 +23,20 @@ func PekkoFind(start string, end string, g models.Graph) ([]models.Path, error) 
 	return nil, nil
 }
 
-func checkStationsExist(start string, end string, g models.Graph) error {
-	_, exists := g.StationMap[start]
+func checkStationsExist(startString string, endString string, g models.Graph) (uint16, uint16, error) {
+	start, exists := g.StationMap[startString]
 	if !exists {
-		return fmt.Errorf("Error: Start station does not exist - %s", start)
+		return 0,0,fmt.Errorf("Error: Start station does not exist - %s", start)
 	}
-	_, exists = g.StationMap[end]
+	end, exists := g.StationMap[endString]
 	if !exists {
-		return fmt.Errorf("Error: End station does not exist - %s", end)
+		return 0,0, fmt.Errorf("Error: End station does not exist - %s", end)
 	}
-	return nil
+	return start,end,nil
 }
 
-func checkPathExists(start string, end string, g models.Graph) error {
-	endID := g.StationMap[end]
-	if g.DistanceFromStart[endID] == math.MaxUint32 {
+func checkPathExists(start uint16, end uint16, g models.Graph) error {
+	if g.DistanceFromStart[end] == math.MaxUint32 {
 		return fmt.Errorf("Error: No path between start and end stations [%v][%v]", start, end)
 	}
 	return nil
@@ -53,6 +53,9 @@ func PruneStations(g *models.Graph) {
 		prunedDTE = append(prunedDTE, g.DistanceToEnd[i])
 		prunedDFS = append(prunedDFS, g.DistanceFromStart[i])
 	}
+
+	fmt.Print("PruneStations: Removed", len(g.Stations) - len(prunedStations), "unreachable stations")
+
 	g.Stations = prunedStations
 	g.DistanceFromStart = prunedDFS
 	g.DistanceToEnd = prunedDTE

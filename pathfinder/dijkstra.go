@@ -21,13 +21,13 @@ func Dijkstra(start string, end string, g *models.Graph) []float64 {
 	endID := g.StationMap[end]
 	distances[startID] = 0
 
-	pq.Push(QueuePath{
+	heap.Push(&pq, QueuePath{
 		ID: startID,
 		To: g.Connections[startID],
 		Distance: 0.0})
 
 	for pq.Len() != 0 {
-		x := pq.Pop()
+		x := heap.Pop(&pq)
 		current := x.(*QueuePath)
 		if current.Distance != math.MaxUint32 {
 			continue
@@ -42,7 +42,7 @@ func Dijkstra(start string, end string, g *models.Graph) []float64 {
 				ID: v,
 				To: g.Connections[v],
 				Distance: nextDist}
-			pq.Push(next)
+			heap.Push(&pq,next)
 		}
 	}
 
