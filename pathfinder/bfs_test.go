@@ -1,0 +1,123 @@
+package pathfinder
+
+import (
+	"pathfinder/models"
+	"testing"
+)
+
+var case1 = models.Graph{
+	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
+	ConnectionMap: map[uint16][]uint16{
+		1: {2},
+		2: {3},
+		3: {4},
+	},
+}
+
+var case2 = models.Graph{
+	StationMap: map[string]uint16{"1": 1, "2": 2},
+	ConnectionMap: map[uint16][]uint16{
+		1: {2},
+	},
+}
+
+var case3 = models.Graph{
+	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
+	ConnectionMap: map[uint16][]uint16{
+		1: {2, 3},
+		2: {4},
+		3: {4},
+	},
+}
+
+var case4 = models.Graph{
+	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
+	ConnectionMap: map[uint16][]uint16{
+		1: {2},
+		3: {4},
+	},
+}
+
+var case5 = models.Graph{
+	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
+	ConnectionMap: map[uint16][]uint16{
+		1: {2, 4},
+		2: {3},
+		3: {1},
+	},
+}
+
+func TestBFS(t *testing.T) {
+	tests := []struct {
+		name     string
+		start    string
+		end      string
+		graph    models.Graph
+		expected models.Path
+		wantErr  bool
+	}{
+		{
+			name:     "simple chain",
+			start:    "1",
+			end:      "4",
+			graph:    case1,
+			expected: models.Path{1, 2, 3, 4},
+			wantErr:  false,
+		},
+		{
+			name:     "direct connection",
+			start:    "1",
+			end:      "2",
+			graph:    case2,
+			expected: models.Path{1, 2},
+			wantErr:  false,
+		},
+		{
+			name:     "multiple paths",
+			start:    "1",
+			end:      "4",
+			graph:    case3,
+			expected: models.Path{1, 2, 4},
+			wantErr:  false,
+		},
+		{
+			name:     "no path",
+			start:    "1",
+			end:      "4",
+			graph:    case4,
+			expected: nil,
+			wantErr:  true,
+		},
+		{
+			name:     "cycle in graph",
+			start:    "1",
+			end:      "4",
+			graph:    case5,
+			expected: models.Path{1, 4},
+			wantErr:  false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := BFS(tt.start, tt.end, tt.graph)
+			if tt.wantErr && err == nil {
+				t.Errorf("expected error but got nil")
+			}
+			if !tt.wantErr && err != nil {
+				t.Errorf("No expected error")
+			}
+			if !tt.wantErr {
+				if len(got) == len(tt.expected) {
+					for i, _ := range got {
+						if got[i] != tt.expected[i] {
+							t.Errorf("expected %v and got: %v", tt.expected, got)
+						}
+					}
+				} else {
+					t.Errorf("expected %v and got: %v", tt.expected, got)
+				}
+			}
+
+		})
+	}
+}
