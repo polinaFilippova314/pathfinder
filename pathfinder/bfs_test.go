@@ -99,7 +99,8 @@ func TestBFS(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := BFS(tt.start, tt.end, tt.graph)
+			visited := make(map[uint16]bool)
+			got, err := BFS(tt.start, tt.end, tt.graph, visited)
 			if tt.wantErr && err == nil {
 				t.Errorf("expected error but got nil")
 			}
@@ -119,5 +120,68 @@ func TestBFS(t *testing.T) {
 			}
 
 		})
+	}
+}
+func TestFind(t *testing.T) {
+	tests := []struct {
+		name        string
+		start       string
+		end         string
+		graph       models.Graph
+		expectedLen int
+		wantErr     bool
+	}{
+		{
+			name:        "single path",
+			start:       "1",
+			end:         "4",
+			graph:       case1,
+			expectedLen: 1,
+			wantErr:     false,
+		},
+		{
+			name:        "direct connection",
+			start:       "1",
+			end:         "2",
+			graph:       case2,
+			expectedLen: 1,
+			wantErr:     false,
+		},
+		{
+			name:        "two disjoint paths",
+			start:       "1",
+			end:         "4",
+			graph:       case3,
+			expectedLen: 2,
+			wantErr:     false,
+		},
+		{
+			name:        "no path",
+			start:       "1",
+			end:         "4",
+			graph:       case4,
+			expectedLen: 0,
+			wantErr:     true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := Find(tt.start, tt.end, tt.graph)
+			if tt.wantErr && err == nil {
+				t.Errorf("expected error but got nil")
+			}
+			if !tt.wantErr && err != nil {
+				t.Errorf("unexpected error: %v", err)
+			}
+			if !tt.wantErr && len(got) != tt.expectedLen {
+				t.Errorf("expected %d paths, got %d: %v", tt.expectedLen, len(got), got)
+			}
+		})
+	}
+}
+func BenchmarkFind(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		Find("1", "4", case3)
 	}
 }

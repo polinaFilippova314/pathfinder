@@ -5,26 +5,28 @@ import (
 	"pathfinder/models"
 )
 
-func BFS(start string, end string, graph models.Graph) (models.Path, error) {
+func BFS(start string, end string, graph models.Graph, visited map[uint16]bool) (models.Path, error) {
 	path := models.Path{}
-	visited := make(map[uint16]bool)
 	cameFrom := make(map[uint16]uint16)
 	startID := graph.StationMap[start]
 	endID := graph.StationMap[end]
+	visitedLocal := make(map[uint16]bool)
+	for k, v := range visited {
+		visitedLocal[k] = v
+	}
 
 	queue := []uint16{startID}
-	visited[startID] = true
+	visitedLocal[startID] = true
 	//search for path
 	breakFlag := false
 	for len(queue) != 0 {
 		current := queue[0]
 		queue = queue[1:]
 		for _, v := range graph.ConnectionMap[current] {
-			_, exist := visited[v]
-			if exist {
+			if visitedLocal[v] {
 				continue
 			}
-			visited[v] = true
+			visitedLocal[v] = true
 			cameFrom[v] = current
 			queue = append(queue, v)
 			if v == endID {
@@ -43,6 +45,10 @@ func BFS(start string, end string, graph models.Graph) (models.Path, error) {
 	}
 	for current != startID {
 		path = append(path, current)
+
+		if current != endID {
+			visited[current] = true
+		}
 		current = cameFrom[current]
 	}
 	path = append(path, startID)
