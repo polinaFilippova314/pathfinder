@@ -5,15 +5,15 @@ import (
 	"pathfinder/models"
 )
 
-func BFS(start string, end string, graph models.Graph, usedEdges map[[2]uint16]bool) (models.Path, error) {
+func BFS(start string, end string, graph models.Graph, usedEdges map[[2]uint16]bool, visitedLocal []bool, cameFrom []uint16) (models.Path, error) {
 	path := models.Path{}
-	cameFrom := make([]uint16, len(graph.Stations))
 	startID := graph.StationMap[start]
 	endID := graph.StationMap[end]
-	visitedLocal := make([]bool, len(graph.Stations))
-
 	queue := []uint16{startID}
+	clear(visitedLocal)
+	clear(cameFrom)
 	visitedLocal[startID] = true
+
 	//search for path
 outer:
 	for len(queue) != 0 {
