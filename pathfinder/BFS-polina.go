@@ -5,50 +5,39 @@ import (
 	"pathfinder/models"
 )
 
-func BFS(start string, end string, graph models.Graph, visited map[uint16]bool) (models.Path, error) {
+func BFS(start string, end string, graph models.Graph, usedEdges map[[2]uint16]bool) (models.Path, error) {
 	path := models.Path{}
-	cameFrom := make(map[uint16]uint16)
+	cameFrom := make([]uint16, len(graph.Stations))
 	startID := graph.StationMap[start]
 	endID := graph.StationMap[end]
-	visitedLocal := make(map[uint16]bool)
-	for k, v := range visited {
-		visitedLocal[k] = v
-	}
+	visitedLocal := make([]bool, len(graph.Stations))
 
 	queue := []uint16{startID}
 	visitedLocal[startID] = true
 	//search for path
-	breakFlag := false
+outer:
 	for len(queue) != 0 {
 		current := queue[0]
 		queue = queue[1:]
 		for _, v := range graph.ConnectionMap[current] {
-			if visitedLocal[v] {
+			if visitedLocal[v] || usedEdges[[2]uint16{current, v}] {
 				continue
 			}
 			visitedLocal[v] = true
 			cameFrom[v] = current
 			queue = append(queue, v)
 			if v == endID {
-				breakFlag = true
-				break
+				break outer
 			}
-		}
-		if breakFlag {
-			break
 		}
 	}
 	//return the path
 	current := endID
-	if _, exists := cameFrom[endID]; !exists {
+	if cameFrom[endID] == 0 {
 		return nil, fmt.Errorf("Error: no path between %s and %s", start, end)
 	}
 	for current != startID {
 		path = append(path, current)
-
-		if current != endID {
-			visited[current] = true
-		}
 		current = cameFrom[current]
 	}
 	path = append(path, startID)

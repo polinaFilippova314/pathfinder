@@ -6,6 +6,13 @@ import (
 )
 
 var case1 = models.Graph{
+	Stations: []models.Station{
+		{},
+		{Name: "1"},
+		{Name: "2"},
+		{Name: "3"},
+		{Name: "4"},
+	},
 	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
 	ConnectionMap: map[uint16][]uint16{
 		1: {2},
@@ -15,6 +22,11 @@ var case1 = models.Graph{
 }
 
 var case2 = models.Graph{
+	Stations: []models.Station{
+		{},
+		{Name: "1"},
+		{Name: "2"},
+	},
 	StationMap: map[string]uint16{"1": 1, "2": 2},
 	ConnectionMap: map[uint16][]uint16{
 		1: {2},
@@ -22,6 +34,13 @@ var case2 = models.Graph{
 }
 
 var case3 = models.Graph{
+	Stations: []models.Station{
+		{},
+		{Name: "1"},
+		{Name: "2"},
+		{Name: "3"},
+		{Name: "4"},
+	},
 	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
 	ConnectionMap: map[uint16][]uint16{
 		1: {2, 3},
@@ -31,6 +50,13 @@ var case3 = models.Graph{
 }
 
 var case4 = models.Graph{
+	Stations: []models.Station{
+		{},
+		{Name: "1"},
+		{Name: "2"},
+		{Name: "3"},
+		{Name: "4"},
+	},
 	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
 	ConnectionMap: map[uint16][]uint16{
 		1: {2},
@@ -39,11 +65,32 @@ var case4 = models.Graph{
 }
 
 var case5 = models.Graph{
+	Stations: []models.Station{
+		{},
+		{Name: "1"},
+		{Name: "2"},
+		{Name: "3"},
+		{Name: "4"},
+	},
 	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
 	ConnectionMap: map[uint16][]uint16{
 		1: {2, 4},
 		2: {3},
 		3: {1},
+	},
+}
+var case6 = models.Graph{
+	Stations: []models.Station{
+		{},
+		{Name: "1"},
+		{Name: "2"},
+		{Name: "3"},
+		{Name: "4"},
+	},
+	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
+	ConnectionMap: map[uint16][]uint16{
+		1: {2, 3},
+		3: {2},
 	},
 }
 
@@ -96,11 +143,19 @@ func TestBFS(t *testing.T) {
 			expected: models.Path{1, 4},
 			wantErr:  false,
 		},
+		{
+			name:     "cycle with start-end",
+			start:    "1",
+			end:      "2",
+			graph:    case6,
+			expected: models.Path{1, 2},
+			wantErr:  false,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			visited := make(map[uint16]bool)
-			got, err := BFS(tt.start, tt.end, tt.graph, visited)
+			usedEdges := make(map[[2]uint16]bool)
+			got, err := BFS(tt.start, tt.end, tt.graph, usedEdges)
 			if tt.wantErr && err == nil {
 				t.Errorf("expected error but got nil")
 			}
@@ -162,6 +217,14 @@ func TestFind(t *testing.T) {
 			graph:       case4,
 			expectedLen: 0,
 			wantErr:     true,
+		},
+		{
+			name:        "direct edge and longer path",
+			start:       "1",
+			end:         "2",
+			graph:       case6,
+			expectedLen: 2,
+			wantErr:     false,
 		},
 	}
 

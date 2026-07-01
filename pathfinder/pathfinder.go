@@ -13,20 +13,20 @@ func Find(start string, end string, graph models.Graph) ([]models.Path, error) {
 	return result, nil
 }
 func findAllPath(start string, end string, graph models.Graph) ([]models.Path, error) {
-	visited := make(map[uint16]bool)
+	usedEdges := make(map[[2]uint16]bool)
 	result := []models.Path{}
 
 	var err error
 	for {
 		tempResult := models.Path{}
-		tempResult, err = BFS(start, end, graph, visited)
+		tempResult, err = BFS(start, end, graph, usedEdges)
 		if err != nil {
 			break
 		}
 
 		result = append(result, tempResult)
-		if len(tempResult) == 2 {
-			break
+		for i := 0; i < len(tempResult)-1; i++ {
+			usedEdges[[2]uint16{tempResult[i], tempResult[i+1]}] = true
 		}
 	}
 	if len(result) == 0 {
