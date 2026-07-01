@@ -1,14 +1,13 @@
 package pathfinder
 
 import (
-	"fmt"
 	"pathfinder/models"
 )
 
 func Find(start string, end string, graph models.Graph) ([]models.Path, error) {
 	result, err := findAllPath(start, end, graph)
 	if err != nil {
-		return nil, fmt.Errorf("Error: no path between %s and %s", start, end)
+		return nil, err
 	}
 	return result, nil
 }
