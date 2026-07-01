@@ -2,13 +2,14 @@ package pathfinder
 
 import (
 	"container/heap"
+	"pathfinder/models"
 )
 
 type QueuePath struct {
-	ID uint16
-	To    []uint16
+	ID       models.StationID
+	To       []models.StationID
 	Distance float64
-	Index int
+	Index    int
 }
 
 type PriorityQueue []*QueuePath
@@ -42,7 +43,7 @@ func (pq *PriorityQueue) Pop() any {
 	return path
 }
 
-func (pq *PriorityQueue) update(path *QueuePath, to []uint16, distance float64) {
+func (pq *PriorityQueue) update(path *QueuePath, to []models.StationID, distance float64) {
 	path.To = to
 	path.Distance = distance
 	heap.Fix(pq, path.Index)

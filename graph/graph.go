@@ -1,11 +1,17 @@
 package graph
 
 import (
+	"fmt"
 	"pathfinder/models"
 )
 
 func Create(rawData [][]byte) (models.Graph, error) {
+
 	graph := models.Graph{}
+
+	if len(rawData) != 2 {
+		return graph, fmt.Errorf("Invalid number of data blocks: %v", len(rawData))
+	}
 
 	stations, err := parseStations(rawData[0])
 	if err != nil {
@@ -31,6 +37,14 @@ func Create(rawData [][]byte) (models.Graph, error) {
 		return graph, err
 	}
 	graph.CoordinateMap = coordMap
+
+	edges, adjacents, err := parseEdges(graph.Connections, graph.Stations)
+	if err != nil {
+		return graph, err
+	}
+
+	graph.Adjacent = adjacents
+	graph.GraphEdges = edges
 
 	return graph, nil
 }

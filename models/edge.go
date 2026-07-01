@@ -1,6 +1,6 @@
 package models
 
-type EdgeType int
+type EdgeType uint8
 
 const (
 	TypeInternal EdgeType = iota
@@ -8,25 +8,27 @@ const (
 	TypeMove
 	TypeStart
 	TypeEnd
-
 )
+
 type FlowEdge struct {
-	From uint32
-	To uint32
-	Cap uint16
-	OriginalCap uint16
-	Info EdgeInfo
+	Rev    FlowEdgeIndex
+	To     FlowNodeID
+	Cap    Capacity
+	Cost   Cost
+	OCap   Capacity
+	InfoID FlowInfoID
 }
 
 type EdgeInfo struct {
 	Type EdgeType
-	From uint16
-	To uint16
-	Time uint32
+	From GraphEdgeID
+	To   GraphEdgeID
+	Time Time
 }
 
 type GraphEdge struct {
-	To         uint16
-	Length uint32
-	Cap   uint8
+	From StationID
+	To   StationID
+	Cost Cost
+	Cap  Capacity
 }

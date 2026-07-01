@@ -9,7 +9,7 @@ import (
 )
 
 func Dijkstra(start string, end string, g *models.Graph) []float64 {
-	pq := make(PriorityQueue,0)
+	pq := make(PriorityQueue, 0)
 	heap.Init(&pq)
 
 	distances := make([]float64, len(g.Stations))
@@ -22,8 +22,8 @@ func Dijkstra(start string, end string, g *models.Graph) []float64 {
 	distances[startID] = 0
 
 	heap.Push(&pq, QueuePath{
-		ID: startID,
-		To: g.Connections[startID],
+		ID:       startID,
+		To:       g.Connections[startID],
 		Distance: 0.0})
 
 	for pq.Len() != 0 {
@@ -32,17 +32,19 @@ func Dijkstra(start string, end string, g *models.Graph) []float64 {
 		if current.Distance != math.MaxUint32 {
 			continue
 		}
-		if current.ID == endID {continue}
+		if current.ID == endID {
+			continue
+		}
 
 		for _, v := range current.To {
 
-			nextDist := current.Distance + math.Sqrt(float64(g.Stations[v].X*g.Stations[v].X+ g.Stations[v].Y*g.Stations[v].Y))
+			nextDist := current.Distance + math.Sqrt(float64(g.Stations[v].X*g.Stations[v].X+g.Stations[v].Y*g.Stations[v].Y))
 			distances[v] = nextDist
 			next := QueuePath{
-				ID: v,
-				To: g.Connections[v],
+				ID:       v,
+				To:       g.Connections[v],
 				Distance: nextDist}
-			heap.Push(&pq,next)
+			heap.Push(&pq, next)
 		}
 	}
 

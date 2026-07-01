@@ -1,13 +1,19 @@
 package models
 
 type Graph struct {
-	Stations      []Station
-	Connections   [][]uint16
-	CoordList []Coordinate
-	Adjacent [][]GraphEdge
-	StationMap map[string]uint16
-	ConnectionMap map[uint16][]uint16
-	CoordinateMap map[Coordinate]uint16
+	Stations          []Station
+	GraphEdges        []GraphEdge
+	Connections       [][]StationID
+	CoordList         []Coordinate
+	Adjacent          [][]GraphEdgeID
+	StationMap        map[string]StationID
+	ConnectionMap     map[StationID][]StationID
+	CoordinateMap     map[Coordinate]StationID
 	DistanceFromStart []uint32
-	DistanceToEnd []uint32
+	DistanceToEnd     []uint32
+}
+
+type FlowGraph struct {
+	Adj     [][]FlowEdge
+	TypeIDs []EdgeInfo
 }
