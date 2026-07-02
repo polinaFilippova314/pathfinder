@@ -12,7 +12,7 @@ func TestCreateValidDataBuildsGraph(t *testing.T) {
 	dataStations := []byte("a, 1, 2\nb, 3, 4\nc, 5, 6")
 	dataConnections := []byte("a-b\na-c\nb-c")
 
-	got, err := createNoPanic(t, [][]byte{dataStations, dataConnections})
+	got, err := createNoPanic(t, [][]byte{dataStations, dataConnections}, "a", "c")
 	if err != nil {
 		t.Fatalf("Create() error = %v, want nil", err)
 	}
@@ -98,7 +98,7 @@ func TestCreateRejectsWrongRawDataSections(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			requireError(t, func() error {
-				_, err := Create(tt.rawData)
+				_, err := Create(tt.rawData, "a", "b")
 				return err
 			})
 		})
@@ -378,7 +378,7 @@ func requireError(t *testing.T, fn func() error) {
 	}
 }
 
-func createNoPanic(t *testing.T, rawData [][]byte) (models.Graph, error) {
+func createNoPanic(t *testing.T, rawData [][]byte, startName string, endName string) (models.Graph, error) {
 	t.Helper()
 
 	defer func() {
@@ -387,7 +387,7 @@ func createNoPanic(t *testing.T, rawData [][]byte) (models.Graph, error) {
 		}
 	}()
 
-	return Create(rawData)
+	return Create(rawData, startName, endName)
 }
 
 func parseConnectionsNoPanic(t *testing.T, rawData []byte, stations map[string]models.StationID) ([][]models.StationID, map[models.StationID][]models.StationID, error) {

@@ -111,6 +111,8 @@ func (d *Dinic) pushFlow(current, end models.FlowNodeID, pushed models.Capacity)
 }
 
 func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) int {
+
+
 	total := 0
 	inf := models.Capacity(math.MaxUint16)
 
@@ -130,4 +132,34 @@ func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) int {
 	}
 
 	return total
+}
+
+func InitializeDinic(g models.Graph, start models.StationID, end models.StationID, trains models.Capacity) (*Dinic, models.FlowNodeID, models.FlowNodeID) {
+	source := models.FlowNodeID(len(g.Stations))
+	sink := source + 1
+
+	d := NewDinic(len(g.Stations)+2)
+
+	d.AddEdge(source, models.FlowNodeID(start),0,0,trains)
+	d.AddEdge(models.FlowNodeID(end), sink, 0,0,trains)
+
+	for edgeID, edge := range g.GraphEdges {
+		infoID := models.FlowInfoID(edgeID)
+
+		d.AddEdge(
+			models.FlowNodeID(edge.From),
+			models.FlowNodeID(edge.To),
+			edge.Cost,
+			infoID,
+			edge.Cap,
+		)
+  		d.AddEdge(
+              models.FlowNodeID(edge.To),
+              models.FlowNodeID(edge.From),
+              edge.Cost,
+              infoID,
+              edge.Cap,
+          )
+	}
+	return d, source, sink
 }
