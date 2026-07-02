@@ -19,12 +19,13 @@ func PekkoFind(startName string, endName string, g models.Graph, trains models.C
   	maxFlow := d.MaxFlow(source, sink)
    	fmt.Println(maxFlow)
 
-    paths, maxPathLength, err := d.extractPaths(source,sink,maxFlow)
+    paths, maxPathLength, pathLengths, err := d.extractPaths(source,sink,maxFlow)
     if err != nil {
     return nil, err
     }
 
     fmt.Println(paths)
+    fmt.Println(pathLengths)
 
     minPathLength := g.DistanceFromStart[end]
     maxHorizon := calcHorizon(maxFlow, trains, uint32(maxPathLength))

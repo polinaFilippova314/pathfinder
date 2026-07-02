@@ -111,9 +111,10 @@ func (d *Dinic) pushFlow(current, end models.FlowNodeID, pushed models.Capacity)
 	return 0
 }
 
-func (d *Dinic) extractPaths(source, sink models.FlowNodeID, maxFlow int) ([]models.Path, int, error) {
+func (d *Dinic) extractPaths(source, sink models.FlowNodeID, maxFlow int) ([]models.Path, int, []int, error) {
 	paths := make([]models.Path, 0, maxFlow)
 	var longest int
+	lengths := []int{}
 
 	for i := 0; i < maxFlow; i++ {
 		path := models.Path{}
@@ -139,16 +140,17 @@ func (d *Dinic) extractPaths(source, sink models.FlowNodeID, maxFlow int) ([]mod
 				break
 			}
 			if !found {
-				return nil, 0, fmt.Errorf("Error: Soemthing wrong extracting paths from Dinics.")
+				return nil, 0, nil, fmt.Errorf("Error: Soemthing wrong extracting paths from Dinics.")
 			}
 		}
+		lengths = append(lengths, length)
 		if length > longest {
 			longest = length
 		}
 		paths = append(paths, path)
 	}
 
-		return paths, longest, nil
+		return paths, longest, lengths, nil
 }
 
 func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) int {
