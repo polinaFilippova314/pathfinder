@@ -3,7 +3,7 @@ package models
 type StationID uint16
 type GraphEdgeID uint32
 type Time uint16
-type Capacity uint16
+type Capacity uint32
 type Cost int16
 
 type FlowNodeID uint32
