@@ -37,7 +37,6 @@ func main() {
 		return
 	}
 
-
 	//create a slice of turns to use as our final result
 	data, err := scheduler.Flow(paths, args.NumberOfTrains)
 	cli.Print(data)

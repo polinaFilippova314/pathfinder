@@ -3,34 +3,46 @@ package pathfinder
 import (
 	"fmt"
 	"pathfinder/models"
+	"time"
 )
 
 func PekkoFind(startName string, endName string, g models.Graph, trains models.Capacity) ([]models.Path, error) {
 	start, end := g.StationMap[startName], g.StationMap[endName]
 
-	fmt.Println(g.DistanceFromStart)
-
+	current := time.Now()
  	d, source, sink := InitializeDinic(g, start, end, models.Capacity(trains))
-
+  	fmt.Println("Time for Dinic initialization:", time.Since(current))
   	if len(g.Connections) > 5000000 {
    	return nil, nil
    }
 
+current = time.Now()
   	maxFlow := d.MaxFlow(source, sink)
-   	fmt.Println(maxFlow)
+fmt.Println("Time for MaxFlow calculation:",time.Since(current))
 
+current = time.Now()
     paths, maxPathLength, pathLengths, err := d.extractPaths(source,sink,maxFlow)
+    fmt.Println("Time for path extraction:",time.Since(current))
     if err != nil {
     return nil, err
     }
 
-    fmt.Println(paths)
-    fmt.Println(pathLengths)
+    fmt.Println("Maximum number of paths is",maxFlow)
+    for i,v := range paths {
+    fmt.Printf("Path %v length: %v\n", i,pathLengths[i])
+    fmt.Println(v)
+    }
 
     minPathLength := g.DistanceFromStart[end]
-    maxHorizon := calcHorizon(maxFlow, trains, uint32(maxPathLength))
-    minHorizon := calcHorizon(maxFlow, trains, minPathLength)
+    maxHorizon := models.Time(calcHorizon(maxFlow, trains, uint32(maxPathLength))+maxPathLength)
+    minHorizon := models.Time(calcHorizon(maxFlow, trains, minPathLength))
+    fmt.Println("Minimum Horizon",minHorizon)
+    fmt.Println("Maximum Horizon",maxHorizon)
+    if maxHorizon < 500 {
+    current = time.Now()
+        fmt.Println(TEG(g, start, end, trains, minHorizon, maxHorizon))
+    fmt.Println("Total TEG time:",time.Since(current))
+    }
 
-    fmt.Println(minHorizon,maxHorizon)
 	return nil, nil
 }

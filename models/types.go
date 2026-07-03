@@ -4,8 +4,8 @@ type StationID uint16
 type GraphEdgeID uint32
 type Time uint16
 type Capacity uint32
-type Cost int16
 
 type FlowNodeID uint32
 type FlowEdgeIndex uint32
 type FlowInfoID uint32
+type Path []StationID

@@ -5,10 +5,13 @@ import (
 	"math"
 	"pathfinder/models"
 	"pathfinder/pathfinder"
+	"time"
 )
 
 func Create(rawData [][]byte, startName string, endName string) (models.Graph, error) {
+	current := time.Now()
 	g, err := initializeGraph(rawData)
+	fmt.Println("Graph initialization took:", time.Since(current))
 	if err != nil {
 		return g, err
 	}
@@ -21,6 +24,7 @@ func Create(rawData [][]byte, startName string, endName string) (models.Graph, e
 	g.Stations[start].Capacity = models.Capacity(uint32(math.MaxUint32))
 	g.Stations[end].Capacity = models.Capacity(uint32(math.MaxUint32))
 
+	current = time.Now()
 	g.DistanceFromStart, err = pathfinder.BFS(start, end, g)
 	if err != nil {
 		return g, err
@@ -30,7 +34,7 @@ func Create(rawData [][]byte, startName string, endName string) (models.Graph, e
 	if err != nil {
 		return g, err
 	}
-
+fmt.Println("Initial BFSes took:", time.Since(current))
 	err = checkPathExists(start,end,g)
 	if err != nil {
 		return g, err

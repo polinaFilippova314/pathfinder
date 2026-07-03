@@ -21,7 +21,7 @@ func NewDinic(count int) *Dinic {
 	}
 }
 
-func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Cost, infoID models.FlowInfoID, cap models.Capacity) {
+func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Time, infoID models.FlowInfoID, cap models.Capacity) {
 	if cap <= 0 {
 		return
 	}

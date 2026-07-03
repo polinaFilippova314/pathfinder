@@ -14,7 +14,7 @@ type FlowEdge struct {
 	Rev    FlowEdgeIndex
 	To     FlowNodeID
 	Cap    Capacity
-	Cost   Cost
+	Cost   Time
 	OCap   Capacity
 	InfoID FlowInfoID
 }
@@ -29,6 +29,6 @@ type EdgeInfo struct {
 type GraphEdge struct {
 	From StationID
 	To   StationID
-	Cost Cost
+	Cost Time
 	Cap  Capacity
 }
