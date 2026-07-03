@@ -45,6 +45,8 @@ current = time.Now()
     current = time.Now()
         fmt.Println(TEG(g, start, end, trains, minHorizon, maxHorizon))
     fmt.Println("Total TEG time:",time.Since(current))
+    } else {
+    //TODO run the MCMF and run the scheduler to check our results, pick the best and return that. Also todo, fixing the path reconstructing from TEG.
     }
 
 	return nil, nil
