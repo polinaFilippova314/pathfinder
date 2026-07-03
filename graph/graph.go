@@ -5,13 +5,10 @@ import (
 	"math"
 	"pathfinder/models"
 	"pathfinder/pathfinder"
-	"time"
 )
 
 func Create(rawData [][]byte, startName string, endName string) (models.Graph, error) {
-	current := time.Now()
 	g, err := initializeGraph(rawData)
-	fmt.Println("Graph initialization took:", time.Since(current))
 	if err != nil {
 		return g, err
 	}
@@ -24,7 +21,6 @@ func Create(rawData [][]byte, startName string, endName string) (models.Graph, e
 	g.Stations[start].Capacity = models.Capacity(uint32(math.MaxUint32))
 	g.Stations[end].Capacity = models.Capacity(uint32(math.MaxUint32))
 
-	current = time.Now()
 	g.DistanceFromStart, err = pathfinder.BFS(start, end, g)
 	if err != nil {
 		return g, err
@@ -34,8 +30,7 @@ func Create(rawData [][]byte, startName string, endName string) (models.Graph, e
 	if err != nil {
 		return g, err
 	}
-fmt.Println("Initial BFSes took:", time.Since(current))
-	err = checkPathExists(start,end,g)
+	err = checkPathExists(start, end, g)
 	if err != nil {
 		return g, err
 	}
@@ -92,7 +87,7 @@ func initializeGraph(rawData [][]byte) (models.Graph, error) {
 	return graph, nil
 }
 
-func finalizeGraph(g models.Graph) (models.Graph, error){
+func finalizeGraph(g models.Graph) (models.Graph, error) {
 
 	coordMap, err := parseCoordinates(g.Stations)
 	if err != nil {
@@ -110,7 +105,6 @@ func finalizeGraph(g models.Graph) (models.Graph, error){
 
 	return g, nil
 }
-
 
 func checkStationsExist(startString string, endString string, g models.Graph) (models.StationID, models.StationID, error) {
 	start, exists := g.StationMap[startString]
