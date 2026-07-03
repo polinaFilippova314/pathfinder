@@ -1,4 +1,4 @@
-// Preliminary pathfinder, used to eliminate impossible paths and to check there exists at least 1 path between start and end
+// Used for min-cost max-flow distance weighted pathfinding
 
 package pathfinder
 
@@ -8,45 +8,53 @@ import (
 	"pathfinder/models"
 )
 
-func Dijkstra(start string, end string, g *models.Graph) []float64 {
+func (m *MinCostMaxFlow) Dijkstra(start, end models.FlowNodeID) bool {
 	pq := make(PriorityQueue, 0)
 	heap.Init(&pq)
+	inf := models.Cost(math.MaxInt32)
 
-	distances := make([]float64, len(g.Stations))
-	for i := range distances {
-		distances[i] = math.MaxUint32
+	for i, _ := range m.Distance {
+		m.Distance[i] = inf
 	}
 
-	startID := g.StationMap[start]
-	endID := g.StationMap[end]
-	distances[startID] = 0
+	m.Distance[start] = 0
 
-	heap.Push(&pq, QueuePath{
-		ID:       startID,
-		To:       g.Connections[startID],
-		Distance: 0.0})
+	heap.Push(&pq, &QueueNode{
+		ID:       start,
+		Distance: 0,
+	})
 
 	for pq.Len() != 0 {
 		x := heap.Pop(&pq)
-		current := x.(*QueuePath)
-		if current.Distance != math.MaxUint32 {
+		current := x.(*QueueNode)
+		for edgeIndex := range m.Graph[current.ID] {
+		edge := &m.Graph[current.ID][edgeIndex]
+		if edge.Cap == 0 {
 			continue
 		}
-		if current.ID == endID {
-			continue
+		next := edge.To
+		reducedCost := edge.Cost + m.Potential[current.ID] - m.Potential[next]
+		nextDistance := current.Distance + reducedCost
+
+		if nextDistance < m.Distance[next] {
+			m.Distance[next] = nextDistance
+			m.PrevStation[next] = current.ID
+			m.PrevEdge[next] = models.FlowEdgeIndex(edgeIndex)
+			newItem := &QueueNode{
+				ID: next,
+				Distance: nextDistance,
+			}
+			heap.Push(&pq,newItem)
 		}
+	}
+}
+	if m.Distance[end] == inf {return false}
 
-		for _, v := range current.To {
-
-			nextDist := current.Distance + math.Sqrt(float64(g.Stations[v].X*g.Stations[v].X+g.Stations[v].Y*g.Stations[v].Y))
-			distances[v] = nextDist
-			next := QueuePath{
-				ID:       v,
-				To:       g.Connections[v],
-				Distance: nextDist}
-			heap.Push(&pq, next)
+	for i := range m.Potential {
+		if m.Distance[i] != inf {
+			m.Potential[i] += m.Distance[i]
 		}
 	}
 
-	return distances
+	return true
 }

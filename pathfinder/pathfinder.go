@@ -2,6 +2,7 @@ package pathfinder
 
 import (
 	"fmt"
+	"math"
 	"pathfinder/models"
 	"time"
 )
@@ -38,7 +39,9 @@ current = time.Now()
     minHorizon := models.Time(calcHorizon(maxFlow, trains, minPathLength))
     fmt.Println("Minimum Horizon",minHorizon)
     fmt.Println("Maximum Horizon",maxHorizon)
-    if maxHorizon < 500 {
+    sanity := float64(maxHorizon) * math.Sqrt(float64(len(g.Stations) * len(g.GraphEdges)))
+    fmt.Println("Sanity check count: ", sanity)
+    if sanity < 500000 {
     current = time.Now()
         fmt.Println(TEG(g, start, end, trains, minHorizon, maxHorizon))
     fmt.Println("Total TEG time:",time.Since(current))

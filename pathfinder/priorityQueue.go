@@ -1,18 +1,16 @@
 package pathfinder
 
 import (
-	"container/heap"
 	"pathfinder/models"
 )
 
-type QueuePath struct {
-	ID       models.StationID
-	To       []models.StationID
-	Distance float64
+type QueueNode struct {
+	ID       models.FlowNodeID
+	Distance models.Cost
 	Index    int
 }
 
-type PriorityQueue []*QueuePath
+type PriorityQueue []*QueueNode
 
 func (pq PriorityQueue) Len() int { return len(pq) }
 
@@ -28,7 +26,7 @@ func (pq PriorityQueue) Swap(i, j int) {
 
 func (pq *PriorityQueue) Push(x any) {
 	n := len(*pq)
-	path := x.(*QueuePath)
+	path := x.(*QueueNode)
 	path.Index = n
 	*pq = append(*pq, path)
 }
@@ -41,10 +39,4 @@ func (pq *PriorityQueue) Pop() any {
 	path.Index = -1
 	*pq = old[0 : n-1]
 	return path
-}
-
-func (pq *PriorityQueue) update(path *QueuePath, to []models.StationID, distance float64) {
-	path.To = to
-	path.Distance = distance
-	heap.Fix(pq, path.Index)
 }

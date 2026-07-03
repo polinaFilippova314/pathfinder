@@ -21,7 +21,7 @@ func NewDinic(count int) *Dinic {
 	}
 }
 
-func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Time, infoID models.FlowInfoID, cap models.Capacity) {
+func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Cost, infoID models.FlowInfoID, cap models.Capacity) {
 	if cap <= 0 {
 		return
 	}
@@ -130,11 +130,11 @@ func (d *Dinic) extractPaths(source, sink models.FlowNodeID, maxFlow int) ([]mod
 					continue
 				}
 				edge.Cap++
-				if edge.Cost > 0 {
+				if models.Cost(edge.Cost) > 0 {
 				nextStation := models.StationID(edge.To/2)
 				path = append(path, nextStation)
 				}
-				length += int(edge.Cost)
+				length += int(models.Cost(edge.Cost))
 				current = edge.To
 				found = true
 				break
@@ -200,14 +200,14 @@ func InitializeDinic(g models.Graph, start models.StationID, end models.StationI
 		d.AddEdge(
 			outNode(edge.From),
 			inNode(edge.To),
-			edge.Cost,
+			models.Cost(edge.Cost),
 			infoID,
 			edge.Cap,
 		)
   		d.AddEdge(
               outNode(edge.To),
               inNode(edge.From),
-              edge.Cost,
+              models.Cost(edge.Cost),
               infoID,
               edge.Cap,
           )

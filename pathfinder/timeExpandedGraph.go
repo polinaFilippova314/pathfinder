@@ -57,14 +57,14 @@ func buildTEG(g models.Graph, start, end models.StationID, trains models.Capacit
 		d.AddEdge(
 			outTEG(edge.From, time, layerSize),
 			inTEG(edge.To, arrivalTime, layerSize),
-			edge.Cost,
+			models.Cost(edge.Cost),
 			infoID,
 			edge.Cap,
 		)
   		d.AddEdge(
               outTEG(edge.To, time, layerSize),
               inTEG(edge.From, arrivalTime, layerSize),
-              edge.Cost,
+              models.Cost(edge.Cost),
               infoID,
               edge.Cap,
           )

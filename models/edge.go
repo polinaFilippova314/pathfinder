@@ -14,7 +14,7 @@ type FlowEdge struct {
 	Rev    FlowEdgeIndex
 	To     FlowNodeID
 	Cap    Capacity
-	Cost   Time
+	Cost   Cost
 	OCap   Capacity
 	InfoID FlowInfoID
 }
