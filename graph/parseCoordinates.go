@@ -10,7 +10,7 @@ func parseCoordinates(stations []models.Station) (map[models.Coordinate]models.S
 	for i, station := range stations {
 		coords := models.Coordinate{X: station.X, Y: station.Y}
 		if v, exists := coordMap[coords]; exists {
-			return nil, fmt.Errorf("Error: Second station existing coordinates. Old: %v - New: %v", v, station.Name)
+			return nil, fmt.Errorf("Error: Second station existing coordinates. Old: %v - New: %v", stations[v].Name, station.Name)
 		}
 		coordMap[coords] = models.StationID(i)
 	}

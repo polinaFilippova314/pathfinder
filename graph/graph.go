@@ -5,6 +5,7 @@ import (
 	"math"
 	"pathfinder/models"
 	"pathfinder/pathfinder"
+	"runtime"
 )
 
 func Create(rawData [][]byte, startName string, endName string) (models.Graph, error) {
@@ -94,6 +95,9 @@ func finalizeGraph(g models.Graph) (models.Graph, error) {
 		return g, err
 	}
 	g.CoordinateMap = coordMap
+
+	g.GraphEdges, g.Adjacent = nil, nil
+	runtime.GC()
 
 	edges, adjacents, err := parseEdges(g.Connections, g.Stations)
 	if err != nil {

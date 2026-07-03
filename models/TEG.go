@@ -7,7 +7,7 @@ type TEGConfig struct {
 	Trains  uint32
 }
 
-type TEGBilder struct {
+type TEGBuilder struct {
 	Domain        Graph
 	Config        TEGConfig
 	NodesPerLayer FlowNodeID

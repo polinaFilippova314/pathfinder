@@ -3,11 +3,12 @@ package pathfinder
 import (
 	"fmt"
 	"pathfinder/models"
+	"time"
 )
 
 // stations need to be split into in(station, time) and out(station, time) because of dinic edge splitting
 // station capacity is in(station,time) -> out(station, time) cap = station.Capacity, for if we add higher capacity stations later
-// we eneed wait stations, out(station time) -> in(station, time +1), cap = station.Capactity
+// we eneed wait stations, out(station time) -> in(station, time +1), cap = station.Capacity
 // move(a,time) -> in(b, time+edge.Cost), cap = edge.Cap
 // source -> in(start,0), cap = trains - start loads all trains at time 0
 // out(end, time) -> sink, cap= trains, for every t <= horizon, so sink can take trains at any time.
@@ -84,23 +85,21 @@ func outTEG(id models.StationID, time models.Time, layerSize uint32) models.Flow
 func checkFinish(g models.Graph, start, end models.StationID, trains models.Capacity, horizon models.Time) bool {
 	d, source, sink := buildTEG(g, start, end, trains, horizon)
 	result := d.MaxFlow(source, sink)
-	edges := 0
-	for _, adj := range d.Graph {
-		edges += len(adj)
-	}
 	return result >= int(trains)
 }
 
 func TEG(g models.Graph, start, end models.StationID, trains models.Capacity, min, max models.Time) models.Time {
+	startTime := time.Now()
 	var middle models.Time
 	for min < max {
-		middle = (max + min) / 2
+		middle = min + (max-min)/2
 		if checkFinish(g, start, end, trains, middle) {
 			max = middle
 		} else {
 			min = middle + 1
 		}
 	}
+	fmt.Println("TEG took total: ", time.Since(startTime))
 	return min
 }
 

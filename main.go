@@ -52,6 +52,11 @@ func main() {
 
 	//create a slice of turns to use as our final result
 	data, err := scheduler.Flow(paths, args.NumberOfTrains)
+	if err != nil {
+		fmt.Fprint(os.Stderr, err)
+		return
+	}
+
 	cli.Print(data)
 	fmt.Println("Total runtime:", time.Since(firstTime))
 }

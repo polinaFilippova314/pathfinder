@@ -2,9 +2,10 @@ package pathfinder
 
 import "pathfinder/models"
 
-func calcHorizon (maxFlow int, trains models.Capacity, distance uint32) int {
+func calcHorizon(maxFlow int, trains models.Capacity, distance uint32) int {
 	t := int(trains)
 	d := int(distance)
-	horizon := (t/maxFlow) + d
+	batches := (int(t) + maxFlow - 1) / maxFlow
+	horizon := batches + int(d) - 1
 	return horizon
 }

@@ -13,7 +13,7 @@ func (m *MinCostMaxFlow) Dijkstra(start, end models.FlowNodeID) bool {
 	heap.Init(&pq)
 	inf := models.Cost(math.MaxInt32)
 
-	for i, _ := range m.Distance {
+	for i := range m.Distance {
 		m.Distance[i] = inf
 	}
 
@@ -27,28 +27,37 @@ func (m *MinCostMaxFlow) Dijkstra(start, end models.FlowNodeID) bool {
 	for pq.Len() != 0 {
 		x := heap.Pop(&pq)
 		current := x.(*QueueNode)
-		for edgeIndex := range m.Graph[current.ID] {
-		edge := &m.Graph[current.ID][edgeIndex]
-		if edge.Cap == 0 {
+
+		if current.Distance != m.Distance[current.ID] {
 			continue
 		}
-		next := edge.To
-		reducedCost := edge.Cost + m.Potential[current.ID] - m.Potential[next]
-		nextDistance := current.Distance + reducedCost
 
-		if nextDistance < m.Distance[next] {
-			m.Distance[next] = nextDistance
-			m.PrevStation[next] = current.ID
-			m.PrevEdge[next] = models.FlowEdgeIndex(edgeIndex)
-			newItem := &QueueNode{
-				ID: next,
-				Distance: nextDistance,
+		for edgeIndex := range m.Graph[current.ID] {
+			edge := &m.Graph[current.ID][edgeIndex]
+			if edge.Cap == 0 {
+				continue
 			}
-			heap.Push(&pq,newItem)
+
+			next := edge.To
+			reducedCost := edge.Cost + m.Potential[current.ID] - m.Potential[next]
+			nextDistance := current.Distance + reducedCost
+
+			if nextDistance < m.Distance[next] {
+				m.Distance[next] = nextDistance
+				m.PrevStation[next] = current.ID
+				m.PrevEdge[next] = models.FlowEdgeIndex(edgeIndex)
+
+				newItem := &QueueNode{
+					ID:       next,
+					Distance: nextDistance,
+				}
+				heap.Push(&pq, newItem)
+			}
 		}
 	}
-}
-	if m.Distance[end] == inf {return false}
+	if m.Distance[end] == inf {
+		return false
+	}
 
 	for i := range m.Potential {
 		if m.Distance[i] != inf {

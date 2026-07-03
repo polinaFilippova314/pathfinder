@@ -17,9 +17,8 @@ func BFS(start models.StationID, end models.StationID, g models.Graph) ([]uint32
 
 	buffer := []models.StationID{start}
 
-	for len(buffer) != 0 {
-		current := buffer[0]
-		buffer = buffer[1:]
+	for head := 0; head < len(buffer); head++ {
+		current := buffer[head]
 
 		for _, edgeID := range g.Adjacent[current] {
 			edge := g.GraphEdges[edgeID]

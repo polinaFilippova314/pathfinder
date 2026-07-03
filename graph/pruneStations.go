@@ -5,6 +5,7 @@ import (
 	"math"
 	"pathfinder/models"
 )
+
 func pruneStations(g models.Graph) (models.Graph, error) {
 	pruned, oldToNew, err := buildPrunedStations(g)
 	if err != nil {
@@ -22,6 +23,10 @@ func pruneStations(g models.Graph) (models.Graph, error) {
 	g.StationMap = newStationMap
 
 	newGraph, err := rebuildGraph(g, oldToNew)
+	if err != nil {
+		return g, err
+	}
+
 	return newGraph, nil
 }
 
@@ -31,7 +36,6 @@ func buildPrunedStations(g models.Graph) (models.Graph, map[models.StationID]mod
 	prunedStations := []models.Station{}
 	prunedDistanceFromStart := []uint32{}
 	prunedDistanceToEnd := []uint32{}
-
 
 	for ID, station := range g.Stations {
 		oldID := models.StationID(ID)
@@ -47,12 +51,15 @@ func buildPrunedStations(g models.Graph) (models.Graph, map[models.StationID]mod
 
 	}
 
-	fmt.Println("PruneStations: Removed", len(g.Stations)-len(prunedStations), "unreachable stations")
+	numPruned := len(g.Stations) - len(prunedStations)
+	if numPruned != 0 {
+		fmt.Println("PruneStations: Removed", numPruned, "unreachable stations")
+	}
 
 	newGraph := models.Graph{
-		Stations: prunedStations,
+		Stations:          prunedStations,
 		DistanceFromStart: prunedDistanceFromStart,
-		DistanceToEnd: prunedDistanceToEnd,
+		DistanceToEnd:     prunedDistanceToEnd,
 	}
 
 	return newGraph, oldToNew, nil
@@ -60,15 +67,19 @@ func buildPrunedStations(g models.Graph) (models.Graph, map[models.StationID]mod
 
 func rebuildGraph(g models.Graph, oldToNew map[models.StationID]models.StationID) (models.Graph, error) {
 	oldConnections := g.Connections
-	newConnections := make([][]models.StationID,len(g.Stations))
+	newConnections := make([][]models.StationID, len(g.Stations))
 	newConnectionMap := make(map[models.StationID][]models.StationID)
 
 	for fromID, destinations := range oldConnections {
 		newID, exists := oldToNew[models.StationID(fromID)]
-		if !exists {continue}
+		if !exists {
+			continue
+		}
 		for _, toID := range destinations {
 			newToID, exists := oldToNew[toID]
-			if !exists {continue}
+			if !exists {
+				continue
+			}
 			newConnections[newID] = append(newConnections[newID], newToID)
 			newConnectionMap[newID] = append(newConnectionMap[newID], newToID)
 		}

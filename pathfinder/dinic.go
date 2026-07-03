@@ -131,8 +131,8 @@ func (d *Dinic) extractPaths(source, sink models.FlowNodeID, maxFlow int) ([]mod
 				}
 				edge.Cap++
 				if models.Cost(edge.Cost) > 0 {
-				nextStation := models.StationID(edge.To/2)
-				path = append(path, nextStation)
+					nextStation := models.StationID(edge.To / 2)
+					path = append(path, nextStation)
 				}
 				length += int(models.Cost(edge.Cost))
 				current = edge.To
@@ -140,7 +140,7 @@ func (d *Dinic) extractPaths(source, sink models.FlowNodeID, maxFlow int) ([]mod
 				break
 			}
 			if !found {
-				return nil, 0, nil, fmt.Errorf("Error: Soemthing wrong extracting paths from Dinics.")
+				return nil, 0, nil, fmt.Errorf("Error: Something wrong extracting paths from Dinic's.")
 			}
 		}
 		lengths = append(lengths, length)
@@ -150,7 +150,7 @@ func (d *Dinic) extractPaths(source, sink models.FlowNodeID, maxFlow int) ([]mod
 		paths = append(paths, path)
 	}
 
-		return paths, longest, lengths, nil
+	return paths, longest, lengths, nil
 }
 
 func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) int {
@@ -177,12 +177,12 @@ func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) int {
 }
 
 func InitializeDinic(g models.Graph, start models.StationID, end models.StationID, trains models.Capacity) (*Dinic, models.FlowNodeID, models.FlowNodeID) {
-	source := models.FlowNodeID(len(g.Stations)*2)
+	source := models.FlowNodeID(len(g.Stations) * 2)
 	sink := source + 1
-	d := NewDinic(len(g.Stations)*2+2)
+	d := NewDinic(len(g.Stations)*2 + 2)
 
-	d.AddEdge(source, inNode(start),0,0,trains)
-	d.AddEdge(outNode(end), sink, 0,0,trains)
+	d.AddEdge(source, inNode(start), 0, 0, trains)
+	d.AddEdge(outNode(end), sink, 0, 0, trains)
 
 	for stationID, station := range g.Stations {
 		d.AddEdge(
@@ -204,13 +204,13 @@ func InitializeDinic(g models.Graph, start models.StationID, end models.StationI
 			infoID,
 			edge.Cap,
 		)
-  		d.AddEdge(
-              outNode(edge.To),
-              inNode(edge.From),
-              models.Cost(edge.Cost),
-              infoID,
-              edge.Cap,
-          )
+		d.AddEdge(
+			outNode(edge.To),
+			inNode(edge.From),
+			models.Cost(edge.Cost),
+			infoID,
+			edge.Cap,
+		)
 	}
 	return d, source, sink
 }
@@ -220,5 +220,5 @@ func inNode(id models.StationID) models.FlowNodeID {
 }
 
 func outNode(id models.StationID) models.FlowNodeID {
-return models.FlowNodeID(id) * 2+1
+	return models.FlowNodeID(id)*2 + 1
 }

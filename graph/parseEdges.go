@@ -6,8 +6,25 @@ import (
 )
 
 func parseEdges(c [][]models.StationID, s []models.Station) ([]models.GraphEdge, [][]models.GraphEdgeID, error) {
-	edges := make([]models.GraphEdge, 0, 5)
+
+	totalEdges := 0
+	degree := make([]int, len(s))
+
+	for from, destinations := range c {
+		totalEdges += len(destinations)
+		degree[from] += len(destinations)
+
+		for _, to := range destinations {
+			degree[to]++
+		}
+	}
+
+	edges := make([]models.GraphEdge, 0, totalEdges)
 	adj := make([][]models.GraphEdgeID, len(s))
+
+	for i := range adj {
+		adj[i] = make([]models.GraphEdgeID, 0, degree[i])
+	}
 
 	for i, start := range c {
 		for _, end := range start {
