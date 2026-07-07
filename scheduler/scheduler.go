@@ -5,7 +5,7 @@ import (
 	"pathfinder/models"
 )
 
-func Flow(paths []models.Path, num int) ([]models.Turn, error) {
+func Flow(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
 
 	return nil, nil
 }

@@ -33,6 +33,6 @@ func main() {
 	}
 	//create a da
 
-	data, err := scheduler.Flow(paths, args.NumberOfTrains)
+	data, err := scheduler.Flow(paths, args.NumberOfTrains, graph)
 	cli.Print(data)
 }
