@@ -3,6 +3,7 @@ package pathfinder
 import (
 	"fmt"
 	"pathfinder/models"
+	"pathfinder/scheduler"
 )
 
 func PekkoFind(startName string, endName string, g models.Graph, trains models.Capacity) ([]models.Path, error) {
@@ -35,7 +36,17 @@ func PekkoFind(startName string, endName string, g models.Graph, trains models.C
 
 	fmt.Println("Sanity check count: ", totalCost)
 
-	if totalCost < 5_000_000 {
+	paths, longest, lengths, err := MCMF(g, start, end, trains, models.Capacity(maxFlow))
+	minTime := scheduler.TimeToFinish(lengths,int(trains))
+	if err != nil {return nil, err}
+	fmt.Println("Min turns to complete:",minTime)
+	for _, v := range paths {
+		fmt.Println(v)
+	}
+	fmt.Println("Path Lengths",lengths)
+	fmt.Println("Longest path:", longest)
+
+	 /* if totalCost < 5_000_000 {
 		minTime, paths, longest, lengths, err := TEG(g, start, end, trains, minHorizon, maxHorizon)
 		if err != nil {return nil, err}
 		fmt.Println("Min turns to complete:",minTime)
@@ -44,10 +55,11 @@ func PekkoFind(startName string, endName string, g models.Graph, trains models.C
 		}
 		fmt.Println("Path Lengths",lengths)
 		fmt.Println("Longest path:", longest)
+		// format properly for output
 
 	} else {
-		//TODO run the MCMF and run the scheduler to check our results, pick the best and return that. Also todo, fixing the path reconstructing from TEG.
-	}
+	//	MCMF(g, start, end, models.Capacity(maxFlow))
+	} */
 
 	return nil, nil
 }

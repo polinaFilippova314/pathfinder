@@ -113,7 +113,7 @@ func finalizeGraph(g models.Graph) (models.Graph, error) {
 func checkStationsExist(startString string, endString string, g models.Graph) (models.StationID, models.StationID, error) {
 	start, exists := g.StationMap[startString]
 	if !exists {
-		return 0, 0, fmt.Errorf("Error: Start station does not exist - %v", start)
+		return 0, 0, fmt.Errorf("Error: Start station does not exist - %v", startString)
 	}
 	end, exists := g.StationMap[endString]
 	if !exists {

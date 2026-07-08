@@ -1,8 +1,9 @@
 stations:
-beginning,0,0
+beginning,2,1
 near,1,0
 far,1,3
 terminus,0,3
+
 connections:
 beginning-near
 beginning-terminus
