@@ -34,7 +34,7 @@ func (m *MinCostMaxFlow) Dijkstra(start, end models.FlowNodeID) bool {
 
 		for edgeIndex := range m.Graph[current.ID] {
 			edge := &m.Graph[current.ID][edgeIndex]
-			if edge.Cap == 0 {
+			if edge.Capacity == 0 {
 				continue
 			}
 

@@ -2,10 +2,10 @@ package models
 
 type Graph struct {
 	Stations          []Station
-	GraphEdges        []GraphEdge
+	Edges             []GraphEdge
 	Connections       [][]StationID
-	CoordList         []Coordinate
-	Adjacent          [][]GraphEdgeID
+	Coordinates       []Coordinate
+	Adjacency         [][]GraphEdgeID
 	StationMap        map[string]StationID
 	ConnectionMap     map[StationID][]StationID
 	CoordinateMap     map[Coordinate]StationID
@@ -14,6 +14,6 @@ type Graph struct {
 }
 
 type FlowGraph struct {
-	Adj     [][]FlowEdge
-	TypeIDs []EdgeInfo
+	Adjacency [][]FlowEdge
+	EdgeInfo  []EdgeInfo
 }

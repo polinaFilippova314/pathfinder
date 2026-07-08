@@ -7,14 +7,14 @@ import (
 )
 
 type Dinic struct {
-	Level []int
-	Work  []int
-	Queue []uint32
-	Graph [][]models.FlowEdge
-	Source models.FlowNodeID
-	Sink models.FlowNodeID
+	Level     []int
+	Work      []int
+	Queue     []uint32
+	Graph     [][]models.FlowEdge
+	Source    models.FlowNodeID
+	Sink      models.FlowNodeID
 	LayerSize models.FlowNodeID
-	Max int
+	Max       int
 }
 
 func NewDinic(count int) *Dinic {
@@ -25,26 +25,26 @@ func NewDinic(count int) *Dinic {
 	}
 }
 
-func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Cost, infoID models.FlowInfoID, cap models.Capacity, t models.EdgeType) {
-	if cap <= 0 {
+func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Cost, infoID models.FlowInfoID, capacity models.Capacity, t models.EdgeType) {
+	if capacity <= 0 {
 		return
 	}
 
 	forward := models.FlowEdge{
-		To:     to,
-		Rev:    models.FlowEdgeIndex(len(d.Graph[to])),
-		Cap:    cap,
-		Cost:   cost,
-		OCap:   cap,
-		Type: t,
-		InfoID: infoID,
+		To:           to,
+		ReverseIndex: models.FlowEdgeIndex(len(d.Graph[to])),
+		Capacity:     capacity,
+		Cost:         cost,
+		OriginalCap:  capacity,
+		Type:         t,
+		InfoID:       infoID,
 	}
 
 	reverse := models.FlowEdge{
-		To:   from,
-		Rev:  models.FlowEdgeIndex(len(d.Graph[from])),
-		Cap:  0,
-		Cost: -cost,
+		To:           from,
+		ReverseIndex: models.FlowEdgeIndex(len(d.Graph[from])),
+		Capacity:     0,
+		Cost:         -cost,
 	}
 
 	d.Graph[from] = append(d.Graph[from], forward)
@@ -64,7 +64,7 @@ func (d *Dinic) buildLevels(start, end models.FlowNodeID) bool {
 	for head := 0; head < len(d.Queue); head++ {
 		current := models.FlowNodeID(d.Queue[head])
 		for _, edge := range d.Graph[current] {
-			if edge.Cap == 0 {
+			if edge.Capacity == 0 {
 				continue
 			}
 			if d.Level[edge.To] != -1 {
@@ -92,14 +92,14 @@ func (d *Dinic) pushFlow(current, end models.FlowNodeID, pushed models.Capacity)
 		edgeIndex := d.Work[current]
 		edge := &d.Graph[current][edgeIndex]
 
-		if edge.Cap == 0 || d.Level[edge.To] != d.Level[current]+1 {
+		if edge.Capacity == 0 || d.Level[edge.To] != d.Level[current]+1 {
 			d.Work[current]++
 			continue
 		}
 
 		nextPush := pushed
-		if edge.Cap < nextPush {
-			nextPush = edge.Cap
+		if edge.Capacity < nextPush {
+			nextPush = edge.Capacity
 		}
 
 		sent := d.pushFlow(edge.To, end, nextPush)
@@ -108,8 +108,8 @@ func (d *Dinic) pushFlow(current, end models.FlowNodeID, pushed models.Capacity)
 			continue
 		}
 
-		edge.Cap -= sent
-		d.Graph[edge.To][edge.Rev].Cap += sent
+		edge.Capacity -= sent
+		d.Graph[edge.To][edge.ReverseIndex].Capacity += sent
 		return sent
 	}
 
@@ -131,10 +131,10 @@ func (d *Dinic) extractPaths(source, sink models.FlowNodeID, maxFlow int) ([]mod
 			for edgeIndex := range d.Graph[current] {
 				edge := &d.Graph[current][edgeIndex]
 
-				if edge.OCap == 0 || edge.OCap <= edge.Cap {
+				if edge.OriginalCap == 0 || edge.OriginalCap <= edge.Capacity {
 					continue
 				}
-				edge.Cap++
+				edge.Capacity++
 				if models.Cost(edge.Cost) > 0 {
 					nextStation := models.StationID(edge.To / 2)
 					path = append(path, nextStation)
@@ -181,7 +181,7 @@ func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) int {
 	return total
 }
 
-func InitializeDinic(g models.Graph, start models.StationID, end models.StationID, trains models.Capacity) *Dinic {
+func BuildDinicNetwork(g models.Graph, start models.StationID, end models.StationID, trains models.Capacity) *Dinic {
 	source := models.FlowNodeID(len(g.Stations) * 2)
 	sink := source + 1
 	d := NewDinic(len(g.Stations)*2 + 2)
@@ -202,7 +202,7 @@ func InitializeDinic(g models.Graph, start models.StationID, end models.StationI
 		)
 	}
 
-	for edgeID, edge := range g.GraphEdges {
+	for edgeID, edge := range g.Edges {
 		infoID := models.FlowInfoID(edgeID)
 
 		d.AddEdge(
@@ -210,7 +210,7 @@ func InitializeDinic(g models.Graph, start models.StationID, end models.StationI
 			inNode(edge.To),
 			models.Cost(edge.Cost),
 			infoID,
-			edge.Cap,
+			edge.Capacity,
 			models.TypeMove,
 		)
 		d.AddEdge(
@@ -218,7 +218,7 @@ func InitializeDinic(g models.Graph, start models.StationID, end models.StationI
 			inNode(edge.From),
 			models.Cost(edge.Cost),
 			infoID,
-			edge.Cap,
+			edge.Capacity,
 			models.TypeMove,
 		)
 	}

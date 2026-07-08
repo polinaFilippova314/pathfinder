@@ -6,10 +6,10 @@ import (
 	"pathfinder/scheduler"
 )
 
-func PekkoFind(startName string, endName string, g models.Graph, trains models.Capacity) ([]models.Path, error) {
+func FindPaths(startName string, endName string, g models.Graph, trains models.Capacity) ([]models.Path, error) {
 	start, end := g.StationMap[startName], g.StationMap[endName]
 
-	d := InitializeDinic(g, start, end, models.Capacity(trains))
+	d := BuildDinicNetwork(g, start, end, models.Capacity(trains))
 
 	maxFlow := d.MaxFlow(d.Source, d.Sink)
 
@@ -25,38 +25,42 @@ func PekkoFind(startName string, endName string, g models.Graph, trains models.C
 	fmt.Println("Maximum number of paths is", maxFlow)
 
 	minPathLength := g.DistanceFromStart[end]
-	maxHorizon := models.Time(calcHorizon(maxFlow, trains, uint32(maxPathLength)))
-	minHorizon := models.Time(calcHorizon(maxFlow, trains, minPathLength))
+	maxHorizon := models.Time(calculateHorizon(maxFlow, trains, uint32(maxPathLength)))
+	minHorizon := models.Time(calculateHorizon(maxFlow, trains, minPathLength))
 
 	fmt.Println("Minimum Horizon", minHorizon)
 	fmt.Println("Maximum Horizon", maxHorizon)
 
-	costPerTurn := 1500 + 6*len(g.Stations) + 4*len(g.GraphEdges)
+	costPerTurn := 1500 + 6*len(g.Stations) + 4*len(g.Edges)
 	totalCost := int(maxHorizon) * costPerTurn
 
 	fmt.Println("Sanity check count: ", totalCost)
 
-	fmt.Println("\nUsing MCMF!")
-	paths, longest, lengths, err := MCMF(g, start, end, trains, models.Capacity(maxFlow))
-	minTime := scheduler.TimeToFinish(lengths,int(trains))
-	if err != nil {return nil, err}
-	fmt.Println("Min turns to complete:",minTime)
+	fmt.Println("\nUsing min-cost max-flow!")
+	paths, longest, lengths, err := FindMinCostMaxFlowPaths(g, start, end, trains, models.Capacity(maxFlow))
+	minTime := scheduler.MinimumFinishTime(lengths, int(trains))
+	if err != nil {
+		return nil, err
+	}
+	fmt.Println("Min turns to complete:", minTime)
 	for _, v := range paths {
 		fmt.Println(v)
 	}
 
-	fmt.Println("Path Lengths",lengths)
+	fmt.Println("Path Lengths", lengths)
 	fmt.Println("Longest path:", longest)
 
-	  if totalCost < 5_000_000 {
-		fmt.Println("\nUsing TEG!")
-		minTime, paths, longest, lengths, err := TEG(g, start, end, trains, minHorizon, maxHorizon)
-		if err != nil {return nil, err}
-		fmt.Println("Min turns to complete:",minTime)
+	if totalCost < 5_000_000 {
+		fmt.Println("\nUsing time-expanded graph!")
+		minTime, paths, longest, lengths, err := SolveTimeExpandedGraph(g, start, end, trains, minHorizon, maxHorizon)
+		if err != nil {
+			return nil, err
+		}
+		fmt.Println("Min turns to complete:", minTime)
 		for _, v := range paths {
 			fmt.Println(v)
 		}
-		fmt.Println("Path Lengths",lengths)
+		fmt.Println("Path Lengths", lengths)
 		fmt.Println("Longest path:", longest)
 	}
 

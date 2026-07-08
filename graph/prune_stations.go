@@ -37,8 +37,8 @@ func buildPrunedStations(g models.Graph) (models.Graph, map[models.StationID]mod
 	prunedDistanceFromStart := []uint32{}
 	prunedDistanceToEnd := []uint32{}
 
-	for ID, station := range g.Stations {
-		oldID := models.StationID(ID)
+	for index, station := range g.Stations {
+		oldID := models.StationID(index)
 		if !relevantNode(g, oldID) {
 			continue
 		}
@@ -48,7 +48,6 @@ func buildPrunedStations(g models.Graph) (models.Graph, map[models.StationID]mod
 		prunedStations = append(prunedStations, station)
 		prunedDistanceFromStart = append(prunedDistanceFromStart, g.DistanceFromStart[oldID])
 		prunedDistanceToEnd = append(prunedDistanceToEnd, g.DistanceToEnd[oldID])
-
 	}
 
 	numPruned := len(g.Stations) - len(prunedStations)
@@ -91,9 +90,9 @@ func rebuildGraph(g models.Graph, oldToNew map[models.StationID]models.StationID
 	return g, nil
 }
 
-func relevantNode(g models.Graph, ID models.StationID) bool {
+func relevantNode(g models.Graph, stationID models.StationID) bool {
 	inf := uint32(math.MaxUint32)
-	if g.DistanceFromStart[ID] != inf && g.DistanceToEnd[ID] != inf {
+	if g.DistanceFromStart[stationID] != inf && g.DistanceToEnd[stationID] != inf {
 		return true
 	}
 	return false

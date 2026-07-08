@@ -15,48 +15,48 @@ import (
 func main() {
 
 	//parse the flags
-	firstTime := time.Now()
-	args, err := cli.Check()
+	startTime := time.Now()
+	args, err := cli.ParseConfig()
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
 		return
 	}
-	fmt.Println("Initial Check:", time.Since(firstTime))
+	fmt.Println("Initial Check:", time.Since(startTime))
 
 	// get the raw data from file
-	secondTime := time.Now()
+	readStarted := time.Now()
 	rawData, err := parser.ReadData(args.PathToFile)
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
 		return
 	}
-	fmt.Println("Data reading:", time.Since(secondTime))
+	fmt.Println("Data reading:", time.Since(readStarted))
 
 	//create a graph with a rawdata
-	thirdTime := time.Now()
-	graph, err := graph.Create(rawData, args.StartStation, args.EndStation)
+	graphStarted := time.Now()
+	network, err := graph.Create(rawData, args.StartStation, args.EndStation)
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
 		return
 	}
-	fmt.Println("Graph Creation:", time.Since(thirdTime))
+	fmt.Println("Graph Creation:", time.Since(graphStarted))
 
 	//create paths for start and end stations
-	fourthTime := time.Now()
-	paths, err := pathfinder.PekkoFind(args.StartStation, args.EndStation, graph, models.Capacity(args.NumberOfTrains))
+	solveStarted := time.Now()
+	paths, err := pathfinder.FindPaths(args.StartStation, args.EndStation, network, models.Capacity(args.NumberOfTrains))
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
 		return
 	}
-	fmt.Println("Main pathfinder:", time.Since(fourthTime))
+	fmt.Println("Main pathfinder:", time.Since(solveStarted))
 
 	//create a slice of turns to use as our final result
-	data, err := scheduler.Flow(paths, args.NumberOfTrains)
+	turns, err := scheduler.ScheduleTrains(paths, args.NumberOfTrains)
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
 		return
 	}
 
-	cli.Print(data)
-	fmt.Println("Total runtime:", time.Since(firstTime))
+	cli.PrintSchedule(turns)
+	fmt.Println("Total runtime:", time.Since(startTime))
 }

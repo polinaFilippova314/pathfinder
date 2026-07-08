@@ -11,25 +11,25 @@ const (
 )
 
 type FlowEdge struct {
-	Rev    FlowEdgeIndex
-	To     FlowNodeID
-	Cap    Capacity
-	Cost   Cost
-	OCap   Capacity
-	Type EdgeType
-	InfoID FlowInfoID
+	ReverseIndex FlowEdgeIndex
+	To           FlowNodeID
+	Capacity     Capacity
+	Cost         Cost
+	OriginalCap  Capacity
+	Type         EdgeType
+	InfoID       FlowInfoID
 }
 
 type EdgeInfo struct {
-	Type EdgeType
-	From GraphEdgeID
-	To   GraphEdgeID
-	Time Time
+	Type       EdgeType
+	FromEdgeID GraphEdgeID
+	ToEdgeID   GraphEdgeID
+	Time       Time
 }
 
 type GraphEdge struct {
-	From StationID
-	To   StationID
-	Cost Time
-	Cap  Capacity
+	From     StationID
+	To       StationID
+	Cost     Time
+	Capacity Capacity
 }

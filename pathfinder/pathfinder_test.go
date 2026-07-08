@@ -91,10 +91,10 @@ func TestBFSReturnsErrorForInvalidAdjacency(t *testing.T) {
 			{Name: "a"},
 			{Name: "b"},
 		},
-		GraphEdges: []models.GraphEdge{
-			{From: 1, To: 1, Cost: 1, Cap: 1},
+		Edges: []models.GraphEdge{
+			{From: 1, To: 1, Cost: 1, Capacity: 1},
 		},
-		Adjacent: [][]models.GraphEdgeID{{0}, nil},
+		Adjacency: [][]models.GraphEdgeID{{0}, nil},
 	}
 
 	_, err := BFS(0, 1, g)
@@ -107,8 +107,8 @@ func bfsTestGraph(connections [][]models.StationID) models.Graph {
 	names := []string{"a", "b", "c", "d", "e", "f"}
 	stations := make([]models.Station, len(connections))
 	stationMap := make(map[string]models.StationID, len(connections))
-	graphEdges := []models.GraphEdge{}
-	adjacent := make([][]models.GraphEdgeID, len(connections))
+	edges := []models.GraphEdge{}
+	adjacency := make([][]models.GraphEdgeID, len(connections))
 
 	for i := range connections {
 		name := names[i]
@@ -116,23 +116,23 @@ func bfsTestGraph(connections [][]models.StationID) models.Graph {
 		stationMap[name] = models.StationID(i)
 
 		for _, to := range connections[i] {
-			edgeID := models.GraphEdgeID(len(graphEdges))
-			graphEdges = append(graphEdges, models.GraphEdge{
-				From: models.StationID(i),
-				To:   to,
-				Cost: 1,
-				Cap:  1,
+			edgeID := models.GraphEdgeID(len(edges))
+			edges = append(edges, models.GraphEdge{
+				From:     models.StationID(i),
+				To:       to,
+				Cost:     1,
+				Capacity: 1,
 			})
-			adjacent[i] = append(adjacent[i], edgeID)
-			adjacent[to] = append(adjacent[to], edgeID)
+			adjacency[i] = append(adjacency[i], edgeID)
+			adjacency[to] = append(adjacency[to], edgeID)
 		}
 	}
 
 	return models.Graph{
 		Stations:    stations,
-		GraphEdges:  graphEdges,
+		Edges:       edges,
 		Connections: connections,
-		Adjacent:    adjacent,
+		Adjacency:   adjacency,
 		StationMap:  stationMap,
 	}
 }

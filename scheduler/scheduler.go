@@ -5,21 +5,20 @@ import (
 	"pathfinder/models"
 )
 
-func Flow(paths []models.Path, num int) ([]models.Turn, error) {
-
+func ScheduleTrains(paths []models.Path, trainCount int) ([]models.Turn, error) {
 	return nil, nil
 }
 
-func TimeToFinish(pl []int, trains int) int {
-	if len(pl) == 0 {
+func MinimumFinishTime(pathLengths []int, trains int) int {
+	if len(pathLengths) == 0 {
 		return -1
 	}
 	shortest := math.MaxInt
 	longest := 0
-	var time int
-	var runner int
+	var finishTime int
+	var finishedTrains int
 
-	for _, length := range pl {
+	for _, length := range pathLengths {
 		if length > longest {
 			longest = length
 		}
@@ -28,21 +27,20 @@ func TimeToFinish(pl []int, trains int) int {
 		}
 	}
 
-	floor := trains/len(pl) + shortest - 1
-	ceil := trains/len(pl) + longest
+	floor := trains/len(pathLengths) + shortest - 1
+	ceil := trains/len(pathLengths) + longest
 
 	for floor < ceil {
-		runner = 0
-		time = (floor + ceil) / 2
-		for _, length := range pl {
-			runner += max(0, time-length+1)
+		finishedTrains = 0
+		finishTime = (floor + ceil) / 2
+		for _, length := range pathLengths {
+			finishedTrains += max(0, finishTime-length+1)
 		}
-		if runner >= trains {
-			ceil = time
+		if finishedTrains >= trains {
+			ceil = finishTime
 		} else {
-			floor = time + 1
+			floor = finishTime + 1
 		}
-
 	}
 	return floor
 }

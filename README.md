@@ -10,6 +10,6 @@ dispatcher to decide which paths to use how many times and when
 
 
 time expanded graph for actual optimal solution
-decider to decide when to do TEG and when to do min-cost max-flow
+decider to decide when to do time-expanded graph and when to do min-cost max-flow
 
 output formatting

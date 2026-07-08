@@ -77,13 +77,13 @@ func initializeGraph(rawData [][]byte) (models.Graph, error) {
 	graph.ConnectionMap = connMap
 	graph.Connections = connections
 
-	edges, adjacents, err := parseEdges(graph.Connections, graph.Stations)
+	edges, adjacency, err := parseEdges(graph.Connections, graph.Stations)
 	if err != nil {
 		return graph, err
 	}
 
-	graph.Adjacent = adjacents
-	graph.GraphEdges = edges
+	graph.Adjacency = adjacency
+	graph.Edges = edges
 
 	return graph, nil
 }
@@ -96,16 +96,16 @@ func finalizeGraph(g models.Graph) (models.Graph, error) {
 	}
 	g.CoordinateMap = coordMap
 
-	g.GraphEdges, g.Adjacent = nil, nil
+	g.Edges, g.Adjacency = nil, nil
 	runtime.GC()
 
-	edges, adjacents, err := parseEdges(g.Connections, g.Stations)
+	edges, adjacency, err := parseEdges(g.Connections, g.Stations)
 	if err != nil {
 		return g, err
 	}
 
-	g.Adjacent = adjacents
-	g.GraphEdges = edges
+	g.Adjacency = adjacency
+	g.Edges = edges
 
 	return g, nil
 }

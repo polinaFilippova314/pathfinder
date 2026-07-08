@@ -9,14 +9,14 @@ import (
 
 func ReadData(pathToFile string) ([][]byte, error) {
 	var result [][]byte
-	var coordsSlice []byte
-	var edgesSlice []byte
-	coordsWriteFlag := false
-	edgesWriteFlag := false
+	var stationData []byte
+	var connectionData []byte
+	readingStations := false
+	readingConnections := false
 	var stationCount int
-	var edgeCount int
-	var edgeSize int
-	var nodeSize int
+	var connectionCount int
+	var connectionBytes int
+	var stationBytes int
 
 	file, err := os.Open(pathToFile)
 
@@ -32,14 +32,14 @@ func ReadData(pathToFile string) ([][]byte, error) {
 		line := scanner.Text()
 
 		if strings.Contains(line, "stations:") {
-			coordsWriteFlag = true
-			edgesWriteFlag = false
+			readingStations = true
+			readingConnections = false
 			continue
 		}
 
 		if strings.Contains(line, "connections:") {
-			edgesWriteFlag = true
-			coordsWriteFlag = false
+			readingConnections = true
+			readingStations = false
 			continue
 		}
 
@@ -52,35 +52,35 @@ func ReadData(pathToFile string) ([][]byte, error) {
 			continue
 		}
 
-		if coordsWriteFlag {
+		if readingStations {
 			if len(line) > 1000 {
 				return nil, fmt.Errorf("Error: Too long station line [%v]", len(line))
 			}
-			coordsSlice = append(coordsSlice, []byte(line)...)
-			coordsSlice = append(coordsSlice, '\n')
+			stationData = append(stationData, []byte(line)...)
+			stationData = append(stationData, '\n')
 			stationCount++
 			if stationCount > 10000 {
 				return nil, fmt.Errorf("Error: Too many stations [%v]", stationCount)
 			}
-			nodeSize += len(line)
-			if nodeSize > 100000000 {
-				return nil, fmt.Errorf("Error: Too large combined size of stations [%v]", nodeSize)
+			stationBytes += len(line)
+			if stationBytes > 100000000 {
+				return nil, fmt.Errorf("Error: Too large combined size of stations [%v]", stationBytes)
 			}
 		}
 
-		if edgesWriteFlag {
+		if readingConnections {
 			if len(line) > 1000 {
 				return nil, fmt.Errorf("Error: Too long connection line [%v]", len(line))
 			}
-			edgesSlice = append(edgesSlice, []byte(line)...)
-			edgesSlice = append(edgesSlice, '\n')
-			edgeCount++
-			if edgeCount > 10000000 {
+			connectionData = append(connectionData, []byte(line)...)
+			connectionData = append(connectionData, '\n')
+			connectionCount++
+			if connectionCount > 10000000 {
 				return nil, fmt.Errorf("Error: More than 10 million connections, aborting to avoid crashing due to low memory.")
 			}
-			edgeSize += len(line)
-			if edgeSize > 200000000 {
-				return nil, fmt.Errorf("Error: Too large combined size of edges [%v]", edgeSize)
+			connectionBytes += len(line)
+			if connectionBytes > 200000000 {
+				return nil, fmt.Errorf("Error: Too large combined size of connections [%v]", connectionBytes)
 			}
 		}
 	}
@@ -88,7 +88,7 @@ func ReadData(pathToFile string) ([][]byte, error) {
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("Error: %v", err)
 	}
-	result = append(result, coordsSlice)
-	result = append(result, edgesSlice)
+	result = append(result, stationData)
+	result = append(result, connectionData)
 	return result, nil
 }

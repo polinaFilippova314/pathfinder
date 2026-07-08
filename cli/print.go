@@ -4,5 +4,5 @@ import (
 	"pathfinder/models"
 )
 
-func Print(data []models.Turn) {
+func PrintSchedule(turns []models.Turn) {
 }

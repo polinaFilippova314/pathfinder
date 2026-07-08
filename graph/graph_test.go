@@ -53,18 +53,18 @@ func TestCreateValidDataBuildsGraph(t *testing.T) {
 		t.Fatalf("ConnectionMap = %#v, want %#v", got.ConnectionMap, wantConnectionMap)
 	}
 
-	wantGraphEdges := []models.GraphEdge{
-		{From: 0, To: 1, Cost: 1, Cap: 1},
-		{From: 0, To: 2, Cost: 1, Cap: 1},
-		{From: 1, To: 2, Cost: 1, Cap: 1},
+	wantEdges := []models.GraphEdge{
+		{From: 0, To: 1, Cost: 1, Capacity: 1},
+		{From: 0, To: 2, Cost: 1, Capacity: 1},
+		{From: 1, To: 2, Cost: 1, Capacity: 1},
 	}
-	if !reflect.DeepEqual(got.GraphEdges, wantGraphEdges) {
-		t.Fatalf("GraphEdges = %#v, want %#v", got.GraphEdges, wantGraphEdges)
+	if !reflect.DeepEqual(got.Edges, wantEdges) {
+		t.Fatalf("Edges = %#v, want %#v", got.Edges, wantEdges)
 	}
 
-	wantAdjacent := [][]models.GraphEdgeID{{0, 1}, {0, 2}, {1, 2}}
-	if !reflect.DeepEqual(got.Adjacent, wantAdjacent) {
-		t.Fatalf("Adjacent = %#v, want %#v", got.Adjacent, wantAdjacent)
+	wantAdjacency := [][]models.GraphEdgeID{{0, 1}, {0, 2}, {1, 2}}
+	if !reflect.DeepEqual(got.Adjacency, wantAdjacency) {
+		t.Fatalf("Adjacency = %#v, want %#v", got.Adjacency, wantAdjacency)
 	}
 }
 
@@ -328,21 +328,21 @@ func TestParseEdgesBuildsSharedUndirectedAdjacency(t *testing.T) {
 	}
 	connections := [][]models.StationID{{1}, nil, nil}
 
-	gotEdges, gotAdjacent, err := parseEdges(connections, stations)
+	gotEdges, gotAdjacency, err := parseEdges(connections, stations)
 	if err != nil {
 		t.Fatalf("parseEdges() error = %v, want nil", err)
 	}
 
 	wantEdges := []models.GraphEdge{
-		{From: 0, To: 1, Cost: 1, Cap: 1},
+		{From: 0, To: 1, Cost: 1, Capacity: 1},
 	}
 	if !reflect.DeepEqual(gotEdges, wantEdges) {
 		t.Fatalf("edges = %#v, want %#v", gotEdges, wantEdges)
 	}
 
-	wantAdjacent := [][]models.GraphEdgeID{{0}, {0}, nil}
-	if !reflect.DeepEqual(gotAdjacent, wantAdjacent) {
-		t.Fatalf("adjacent = %#v, want %#v", gotAdjacent, wantAdjacent)
+	wantAdjacency := [][]models.GraphEdgeID{{0}, {0}, nil}
+	if !reflect.DeepEqual(gotAdjacency, wantAdjacency) {
+		t.Fatalf("adjacency = %#v, want %#v", gotAdjacency, wantAdjacency)
 	}
 }
 
@@ -354,13 +354,13 @@ func TestParseEdgesKeepsDisconnectedStations(t *testing.T) {
 	}
 	connections := [][]models.StationID{{1}, nil, nil}
 
-	_, gotAdjacent, err := parseEdges(connections, stations)
+	_, gotAdjacency, err := parseEdges(connections, stations)
 	if err != nil {
 		t.Fatalf("parseEdges() error = %v, want nil", err)
 	}
 
-	if gotAdjacent[2] != nil {
-		t.Fatalf("adjacent[2] = %#v, want nil for disconnected station", gotAdjacent[2])
+	if gotAdjacency[2] != nil {
+		t.Fatalf("adjacency[2] = %#v, want nil for disconnected station", gotAdjacency[2])
 	}
 }
 

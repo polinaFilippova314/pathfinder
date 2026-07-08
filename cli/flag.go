@@ -16,7 +16,7 @@ type Config struct {
 	WeightedGraph  bool
 }
 
-func Check() (Config, error) {
+func ParseConfig() (Config, error) {
 	var cfg Config
 	//extra flag
 	flag.BoolVar(&cfg.Webpage, "webpage", false, "create a web page")

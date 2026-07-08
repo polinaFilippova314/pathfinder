@@ -20,8 +20,8 @@ func BFS(start models.StationID, end models.StationID, g models.Graph) ([]uint32
 	for head := 0; head < len(buffer); head++ {
 		current := buffer[head]
 
-		for _, edgeID := range g.Adjacent[current] {
-			edge := g.GraphEdges[edgeID]
+		for _, edgeID := range g.Adjacency[current] {
+			edge := g.Edges[edgeID]
 			next, err := findNext(edge, current)
 			if err != nil {
 				return nil, err
