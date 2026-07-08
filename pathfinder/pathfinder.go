@@ -36,6 +36,7 @@ func PekkoFind(startName string, endName string, g models.Graph, trains models.C
 
 	fmt.Println("Sanity check count: ", totalCost)
 
+	fmt.Println("\nUsing MCMF!")
 	paths, longest, lengths, err := MCMF(g, start, end, trains, models.Capacity(maxFlow))
 	minTime := scheduler.TimeToFinish(lengths,int(trains))
 	if err != nil {return nil, err}
@@ -43,10 +44,12 @@ func PekkoFind(startName string, endName string, g models.Graph, trains models.C
 	for _, v := range paths {
 		fmt.Println(v)
 	}
+
 	fmt.Println("Path Lengths",lengths)
 	fmt.Println("Longest path:", longest)
 
-	 /* if totalCost < 5_000_000 {
+	  if totalCost < 5_000_000 {
+		fmt.Println("\nUsing TEG!")
 		minTime, paths, longest, lengths, err := TEG(g, start, end, trains, minHorizon, maxHorizon)
 		if err != nil {return nil, err}
 		fmt.Println("Min turns to complete:",minTime)
@@ -55,11 +58,7 @@ func PekkoFind(startName string, endName string, g models.Graph, trains models.C
 		}
 		fmt.Println("Path Lengths",lengths)
 		fmt.Println("Longest path:", longest)
-		// format properly for output
-
-	} else {
-	//	MCMF(g, start, end, models.Capacity(maxFlow))
-	} */
+	}
 
 	return nil, nil
 }
