@@ -10,3 +10,5 @@ type FlowNodeID uint32
 type FlowEdgeIndex uint32
 type FlowInfoID uint32
 type Path []StationID
+
+type TrainSchedule []TrainStep

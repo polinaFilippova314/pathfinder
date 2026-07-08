@@ -8,15 +8,15 @@ import (
 func PekkoFind(startName string, endName string, g models.Graph, trains models.Capacity) ([]models.Path, error) {
 	start, end := g.StationMap[startName], g.StationMap[endName]
 
-	d, source, sink := InitializeDinic(g, start, end, models.Capacity(trains))
+	d := InitializeDinic(g, start, end, models.Capacity(trains))
 
-	maxFlow := d.MaxFlow(source, sink)
+	maxFlow := d.MaxFlow(d.Source, d.Sink)
 
 	if maxFlow == 0 {
 		return nil, fmt.Errorf("No flow found between start and end.")
 	}
 
-	_, maxPathLength, _, err := d.extractPaths(source, sink, maxFlow)
+	_, maxPathLength, _, err := d.extractPaths(d.Source, d.Sink, maxFlow)
 	if err != nil {
 		return nil, err
 	}
@@ -36,7 +36,15 @@ func PekkoFind(startName string, endName string, g models.Graph, trains models.C
 	fmt.Println("Sanity check count: ", totalCost)
 
 	if totalCost < 5_000_000 {
-		fmt.Println(TEG(g, start, end, trains, minHorizon, maxHorizon))
+		minTime, paths, longest, lengths, err := TEG(g, start, end, trains, minHorizon, maxHorizon)
+		if err != nil {return nil, err}
+		fmt.Println("Min turns to complete:",minTime)
+		for _, v := range paths {
+			fmt.Println(v)
+		}
+		fmt.Println("Path Lengths",lengths)
+		fmt.Println("Longest path:", longest)
+
 	} else {
 		//TODO run the MCMF and run the scheduler to check our results, pick the best and return that. Also todo, fixing the path reconstructing from TEG.
 	}

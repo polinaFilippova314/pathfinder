@@ -16,6 +16,7 @@ type FlowEdge struct {
 	Cap    Capacity
 	Cost   Cost
 	OCap   Capacity
+	Type EdgeType
 	InfoID FlowInfoID
 }
 

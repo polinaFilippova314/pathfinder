@@ -1,8 +1,8 @@
 # This benchmark file has 10k stations. 9000 of them are not connecting start to end, and the 1000 that do, make at  most 5 unique paths through it.
 
 stations:
-start,0,0
-end,1,1
+Start,0,0
+End,1,1
 A001,2,2
 A002,3,3
 A003,4,4

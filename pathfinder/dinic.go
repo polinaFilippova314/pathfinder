@@ -11,6 +11,10 @@ type Dinic struct {
 	Work  []int
 	Queue []uint32
 	Graph [][]models.FlowEdge
+	Source models.FlowNodeID
+	Sink models.FlowNodeID
+	LayerSize models.FlowNodeID
+	Max int
 }
 
 func NewDinic(count int) *Dinic {
@@ -21,7 +25,7 @@ func NewDinic(count int) *Dinic {
 	}
 }
 
-func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Cost, infoID models.FlowInfoID, cap models.Capacity) {
+func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Cost, infoID models.FlowInfoID, cap models.Capacity, t models.EdgeType) {
 	if cap <= 0 {
 		return
 	}
@@ -32,6 +36,7 @@ func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Cost, infoID mod
 		Cap:    cap,
 		Cost:   cost,
 		OCap:   cap,
+		Type: t,
 		InfoID: infoID,
 	}
 
@@ -172,17 +177,19 @@ func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) int {
 			total += int(pushed)
 		}
 	}
-
+	d.Max = total
 	return total
 }
 
-func InitializeDinic(g models.Graph, start models.StationID, end models.StationID, trains models.Capacity) (*Dinic, models.FlowNodeID, models.FlowNodeID) {
+func InitializeDinic(g models.Graph, start models.StationID, end models.StationID, trains models.Capacity) *Dinic {
 	source := models.FlowNodeID(len(g.Stations) * 2)
 	sink := source + 1
 	d := NewDinic(len(g.Stations)*2 + 2)
+	d.Source = source
+	d.Sink = sink
 
-	d.AddEdge(source, inNode(start), 0, 0, trains)
-	d.AddEdge(outNode(end), sink, 0, 0, trains)
+	d.AddEdge(source, inNode(start), 0, 0, trains, models.TypeStart)
+	d.AddEdge(outNode(end), sink, 0, 0, trains, models.TypeEnd)
 
 	for stationID, station := range g.Stations {
 		d.AddEdge(
@@ -191,6 +198,7 @@ func InitializeDinic(g models.Graph, start models.StationID, end models.StationI
 			0,
 			0,
 			station.Capacity,
+			models.TypeInternal,
 		)
 	}
 
@@ -203,6 +211,7 @@ func InitializeDinic(g models.Graph, start models.StationID, end models.StationI
 			models.Cost(edge.Cost),
 			infoID,
 			edge.Cap,
+			models.TypeMove,
 		)
 		d.AddEdge(
 			outNode(edge.To),
@@ -210,9 +219,10 @@ func InitializeDinic(g models.Graph, start models.StationID, end models.StationI
 			models.Cost(edge.Cost),
 			infoID,
 			edge.Cap,
+			models.TypeMove,
 		)
 	}
-	return d, source, sink
+	return d
 }
 
 func inNode(id models.StationID) models.FlowNodeID {
