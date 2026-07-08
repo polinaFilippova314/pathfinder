@@ -125,7 +125,7 @@ func (m *MinCostMaxFlow) RunFlow(pathCount models.Capacity) models.Capacity {
 	return flow
 }
 
-func FindMinCostMaxFlowPaths(g models.Graph, start, end models.StationID, trains models.Capacity, maxFlow models.Capacity) ([]models.Path, int, []int, error) {
+func FindMinCostMaxFlowPaths(g models.Graph, start, end models.StationID, trains models.TrainCount, maxFlow models.Capacity) ([]models.Path, int, []int, error) {
 
 	var paths []models.Path
 	var lengths []int
@@ -148,6 +148,7 @@ func FindMinCostMaxFlowPaths(g models.Graph, start, end models.StationID, trains
 		finish := scheduler.MinimumFinishTime(newLengths, int(trains))
 
 		if finish < minTime {
+			minTime = finish
 			paths, lengths, longest = newPaths, newLengths, newLongest
 		}
 	}

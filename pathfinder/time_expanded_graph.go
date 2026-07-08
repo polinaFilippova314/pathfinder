@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-func buildTimeExpandedGraph(g models.Graph, start, end models.StationID, trains models.Capacity, horizon models.Time) *Dinic {
+func buildTimeExpandedGraph(g models.Graph, start, end models.StationID, horizon models.Time) *Dinic {
 	maxLayers := horizon + 1
 	layerSize := models.FlowNodeID(len(g.Stations) * 2)
 
@@ -17,11 +17,11 @@ func buildTimeExpandedGraph(g models.Graph, start, end models.StationID, trains 
 	d.Sink = sink
 	d.LayerSize = layerSize
 
-	d.AddEdge(source, inTimeExpandedNode(start, 0, layerSize), 0, 0, trains, models.TypeStart)
+	d.AddEdge(source, inTimeExpandedNode(start, 0, layerSize), 0, 0, models.InfiniteCapacity, models.TypeStart)
 
 	for time := models.Time(0); time <= horizon; time++ {
 
-		d.AddEdge(outTimeExpandedNode(end, time, layerSize), sink, 0, 0, trains, models.TypeEnd)
+		d.AddEdge(outTimeExpandedNode(end, time, layerSize), sink, 0, 0, models.InfiniteCapacity, models.TypeEnd)
 
 		for stationID, station := range g.Stations {
 			d.AddEdge(
@@ -79,13 +79,13 @@ func outTimeExpandedNode(id models.StationID, time models.Time, layerSize models
 	return inTimeExpandedNode(id, time, layerSize) + 1
 }
 
-func canFinishWithinHorizon(g models.Graph, start, end models.StationID, trains models.Capacity, horizon models.Time) (bool, *Dinic) {
-	d := buildTimeExpandedGraph(g, start, end, trains, horizon)
+func canFinishWithinHorizon(g models.Graph, start, end models.StationID, trains models.TrainCount, horizon models.Time) (bool, *Dinic) {
+	d := buildTimeExpandedGraph(g, start, end, horizon)
 	result := d.MaxFlow(d.Source, d.Sink)
 	return result >= int(trains), d
 }
 
-func SolveTimeExpandedGraph(g models.Graph, start, end models.StationID, trains models.Capacity, min, max models.Time) (models.Time, []models.Path, int, []int, error) {
+func SolveTimeExpandedGraph(g models.Graph, start, end models.StationID, trains models.TrainCount, min, max models.Time) (models.Time, []models.Path, int, []int, error) {
 
 	startTime := time.Now()
 

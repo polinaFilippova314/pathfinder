@@ -19,8 +19,8 @@ func Create(rawData [][]byte, startName string, endName string) (models.Graph, e
 		return g, err
 	}
 
-	g.Stations[start].Capacity = models.Capacity(uint32(math.MaxUint32))
-	g.Stations[end].Capacity = models.Capacity(uint32(math.MaxUint32))
+	g.Stations[start].Capacity = models.InfiniteCapacity
+	g.Stations[end].Capacity = models.InfiniteCapacity
 
 	g.DistanceFromStart, err = pathfinder.BFS(start, end, g)
 	if err != nil {

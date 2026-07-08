@@ -17,6 +17,8 @@ func main() {
 	//parse the flags
 	startTime := time.Now()
 	args, err := cli.ParseConfig()
+	trains := models.TrainCount(args.NumberOfTrains)
+
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
 		return
@@ -43,7 +45,7 @@ func main() {
 
 	//create paths for start and end stations
 	solveStarted := time.Now()
-	paths, err := pathfinder.FindPaths(args.StartStation, args.EndStation, network, models.Capacity(args.NumberOfTrains))
+	paths, err := pathfinder.FindPaths(args.StartStation, args.EndStation, network, trains)
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
 		return

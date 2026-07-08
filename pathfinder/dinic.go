@@ -2,7 +2,6 @@ package pathfinder
 
 import (
 	"fmt"
-	"math"
 	"pathfinder/models"
 )
 
@@ -161,7 +160,6 @@ func (d *Dinic) extractPaths(source, sink models.FlowNodeID, maxFlow int) ([]mod
 func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) int {
 
 	total := 0
-	inf := models.Capacity(math.MaxUint32)
 
 	for d.buildLevels(source, sink) {
 		for i := range d.Work {
@@ -169,7 +167,7 @@ func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) int {
 		}
 
 		for {
-			pushed := d.pushFlow(source, sink, inf)
+			pushed := d.pushFlow(source, sink, models.InfiniteCapacity)
 			if pushed == 0 {
 				break
 			}
@@ -181,15 +179,15 @@ func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) int {
 	return total
 }
 
-func BuildDinicNetwork(g models.Graph, start models.StationID, end models.StationID, trains models.Capacity) *Dinic {
+func BuildDinicNetwork(g models.Graph, start models.StationID, end models.StationID, trains models.TrainCount) *Dinic {
 	source := models.FlowNodeID(len(g.Stations) * 2)
 	sink := source + 1
 	d := NewDinic(len(g.Stations)*2 + 2)
 	d.Source = source
 	d.Sink = sink
 
-	d.AddEdge(source, inNode(start), 0, 0, trains, models.TypeStart)
-	d.AddEdge(outNode(end), sink, 0, 0, trains, models.TypeEnd)
+	d.AddEdge(source, inNode(start), 0, 0, models.InfiniteCapacity, models.TypeStart)
+	d.AddEdge(outNode(end), sink, 0, 0, models.InfiniteCapacity, models.TypeEnd)
 
 	for stationID, station := range g.Stations {
 		d.AddEdge(
@@ -213,6 +211,7 @@ func BuildDinicNetwork(g models.Graph, start models.StationID, end models.Statio
 			edge.Capacity,
 			models.TypeMove,
 		)
+
 		d.AddEdge(
 			outNode(edge.To),
 			inNode(edge.From),

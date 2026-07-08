@@ -1,3 +1,8 @@
+# Start: beethoven  
+# End: part
+# Turns: 6
+# Trains: 9
+
 stations:
 beethoven,1,6
 verdi,7,1

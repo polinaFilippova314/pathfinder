@@ -1,3 +1,8 @@
+# Start: small
+# End: large
+# Turns: 8
+# Trains: 9
+
 stations:
 small,4,0
 large,4,6

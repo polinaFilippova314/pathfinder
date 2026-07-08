@@ -6,10 +6,10 @@ import (
 	"pathfinder/scheduler"
 )
 
-func FindPaths(startName string, endName string, g models.Graph, trains models.Capacity) ([]models.Path, error) {
+func FindPaths(startName string, endName string, g models.Graph, trains models.TrainCount) ([]models.Path, error) {
 	start, end := g.StationMap[startName], g.StationMap[endName]
 
-	d := BuildDinicNetwork(g, start, end, models.Capacity(trains))
+	d := BuildDinicNetwork(g, start, end, models.TrainCount(trains))
 
 	maxFlow := d.MaxFlow(d.Source, d.Sink)
 
