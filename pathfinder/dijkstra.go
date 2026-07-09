@@ -4,14 +4,13 @@ package pathfinder
 
 import (
 	"container/heap"
-	"math"
 	"pathfinder/models"
 )
 
 func (m *MinCostMaxFlow) Dijkstra(start, end models.FlowNodeID) bool {
 	pq := make(PriorityQueue, 0)
 	heap.Init(&pq)
-	inf := models.Cost(math.MaxInt32)
+	inf := models.InfiniteCost
 
 	for i := range m.Distance {
 		m.Distance[i] = inf
