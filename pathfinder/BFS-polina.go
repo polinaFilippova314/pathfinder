@@ -10,6 +10,7 @@ func defaultBFS(start string, end string, graph models.Graph, usedEdges map[[2]m
 	var startID models.StationID
 	var endID models.StationID
 	var ok bool
+	found := false
 	if startID, ok = graph.StationMap[start]; !ok {
 		return nil, fmt.Errorf("Error: there is no %s station", start)
 	}
@@ -34,13 +35,14 @@ outer:
 			cameFrom[v] = current
 			queue = append(queue, v)
 			if v == endID {
+				found = true
 				break outer
 			}
 		}
 	}
 	//return the path
 	current := endID
-	if cameFrom[endID] == 0 {
+	if !found {
 		return nil, fmt.Errorf("Error: no path between %s and %s", start, end)
 	}
 	for current != startID {

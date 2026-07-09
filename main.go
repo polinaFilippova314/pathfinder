@@ -51,6 +51,7 @@ func main() {
 		//create paths for start and end stations
 		solveStarted := time.Now()
 		paths, err := pathfinder.FindPaths(args.StartStation, args.EndStation, network, trains)
+		//paths, err := pathfinder.Find(args.StartStation, args.EndStation, network)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
 			return

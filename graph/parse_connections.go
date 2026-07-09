@@ -29,9 +29,9 @@ func ParseConnections(rawData []byte, stations map[string]models.StationID) ([][
 			return nil, nil, fmt.Errorf("Error: Start and end stations are the same - %v", start)
 		}
 
-		if start > end {
-			start, end = end, start
-		}
+		// if start > end {
+		// 	start, end = end, start
+		// }
 
 		startID, exists := stations[start]
 		if !exists {
@@ -50,6 +50,8 @@ func ParseConnections(rawData []byte, stations map[string]models.StationID) ([][
 		edges[[2]models.StationID{startID, endID}] = struct{}{}
 		connections[startID] = append(connections[startID], endID)
 		connMap[startID] = append(connMap[startID], endID)
+		connections[endID] = append(connections[endID], startID)
+		connMap[endID] = append(connMap[endID], startID)
 	}
 	return connections, connMap, nil
 }
