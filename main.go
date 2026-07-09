@@ -19,7 +19,6 @@ func main() {
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
 		return
-		return
 	}
 
 	if !args.Webpage {
@@ -42,7 +41,7 @@ func main() {
 			return
 		}
 
-		data, err := scheduler.Flow(paths, args.NumberOfTrains)
+		data, err := scheduler.Flow(paths, args.NumberOfTrains, graph)
 		cli.Print(data)
 	}
 
