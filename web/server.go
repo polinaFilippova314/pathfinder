@@ -52,6 +52,19 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 	data.NetworkStationsJSON = template.JS(networkStationsBytes)
 	data.Networks = app.Networks
 
+	/* currentNetwork := r.URL.Query().Get("network")
+	startStation := r.URL.Query().Get("start")
+	endStation := r.URL.Query().Get("end")
+	trains, err := strconv.Atoi(r.URL.Query().Get("trains"))
+	if err != nil {
+		fmt.Println("Bad number for trains, cannot convert")
+	}
+	//build graph for the network in question
+	paths := Pathfinder(graph, startStation, endStation)
+	schedle := Scheduler(paths, trains)
+	//shove the schedule into the html template and show it.
+	*/
+
 	renderTemplate(w, r, http.StatusOK, app.Tmpl, data)
 }
 
