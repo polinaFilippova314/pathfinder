@@ -5,37 +5,59 @@ import (
 	"os"
 	"pathfinder/cli"
 	"pathfinder/graph"
+	"pathfinder/models"
 	"pathfinder/parser"
 	"pathfinder/pathfinder"
 	"pathfinder/scheduler"
 	"pathfinder/web"
+	"time"
 )
 
 const port string = ":8080"
 
 func main() {
-	//pare the flags
-	args, err := cli.Check()
+
+	//parse the flags
+	startTime := time.Now()
+	args, err := cli.ParseConfig()
+	trains := models.TrainCount(args.NumberOfTrains)
+
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
 		return
 	}
-
 	if !args.Webpage {
+		fmt.Println("Initial Check:", time.Since(startTime))
+
 		// get the raw data from file
+		readStarted := time.Now()
 		rawData, err := parser.ReadData(args.PathToFile)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
 			return
 		}
+		fmt.Println("Data reading:", time.Since(readStarted))
+
 		//create a graph with a rawdata
-		graph, err := graph.Create(rawData)
+		graphStarted := time.Now()
+		network, err := graph.Create(rawData, args.StartStation, args.EndStation)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
 			return
 		}
+		fmt.Println("Graph Creation:", time.Since(graphStarted))
+
 		//create paths for start and end stations
-		paths, err := pathfinder.Find(args.StartStation, args.EndStation, graph)
+		solveStarted := time.Now()
+		paths, err := pathfinder.FindPaths(args.StartStation, args.EndStation, network, trains)
+		if err != nil {
+			fmt.Fprint(os.Stderr, err)
+			return
+		}
+		fmt.Println("Main pathfinder:", time.Since(solveStarted))
+
+		//create a slice of turns to use as our final result
+		turns, err := scheduler.ScheduleTrains(paths, args.NumberOfTrains)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
 			return
@@ -53,4 +75,5 @@ func main() {
 			return
 		}
 	}
+
 }

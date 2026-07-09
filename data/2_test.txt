@@ -1,3 +1,8 @@
+# Start: jungle
+# End: desert
+# Trains: 10
+# Turns: 8
+
 stations:
 jungle,5,16
 green_belt,6,1
@@ -32,6 +37,7 @@ treetop-desert
 metropolis-industrial
 mountain-wetlands
 farms-mountain
+
 
 
 #T1-grasslands T2-farms T3-green_belt

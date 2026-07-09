@@ -3,6 +3,7 @@ package cli
 import (
 	"flag"
 	"fmt"
+	"math"
 	"strconv"
 )
 
@@ -15,7 +16,7 @@ type Config struct {
 	WeightedGraph  bool
 }
 
-func Check() (Config, error) {
+func ParseConfig() (Config, error) {
 	var cfg Config
 	//extra flag
 	flag.BoolVar(&cfg.Webpage, "webpage", false, "create a web page")
@@ -27,11 +28,7 @@ func Check() (Config, error) {
 	flag.Parse()
 	args := flag.Args()
 
-	if cfg.Webpage {
-		return cfg, nil
-	}
-
-	if len(args) != 4 && !cfg.Webpage {
+	if len(args) != 4 {
 		return Config{}, fmt.Errorf("Error: Incorrect amount of arguments\n")
 	}
 
@@ -41,15 +38,18 @@ func Check() (Config, error) {
 		return Config{}, fmt.Errorf("Error: Invalid number of trains\n")
 	}
 
-	cfg = Config{
-		PathToFile:     args[0],
-		StartStation:   args[1],
-		EndStation:     args[2],
-		NumberOfTrains: num,
-	}
+	cfg.PathToFile = args[0]
+	cfg.StartStation = args[1]
+	cfg.EndStation = args[2]
+	cfg.NumberOfTrains = num
 
 	if len(cfg.PathToFile) == 0 || len(cfg.StartStation) == 0 || len(cfg.EndStation) == 0 || num < 1 {
 		return Config{}, fmt.Errorf("Error: Invalid arguments\n")
 	}
+
+	if num > math.MaxUint32 {
+		return Config{}, fmt.Errorf("Error: Too many trains, max is %v", math.MaxUint32)
+	}
+
 	return cfg, nil
 }

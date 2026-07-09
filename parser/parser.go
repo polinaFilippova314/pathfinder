@@ -9,50 +9,86 @@ import (
 
 func ReadData(pathToFile string) ([][]byte, error) {
 	var result [][]byte
-	var coordsSlice []byte
-	var edgesSlice []byte
-	coordsWriteFlag := false
-	edgesWriteFlag := false
+	var stationData []byte
+	var connectionData []byte
+	readingStations := false
+	readingConnections := false
+	var stationCount int
+	var connectionCount int
+	var connectionBytes int
+	var stationBytes int
+
 	file, err := os.Open(pathToFile)
+
 	if err != nil {
 		return nil, fmt.Errorf("Error: %v\n", err)
 	}
 	defer file.Close()
+
 	scanner := bufio.NewScanner(file)
+
 	for scanner.Scan() {
+
 		line := scanner.Text()
+
 		if strings.Contains(line, "stations:") {
-			coordsWriteFlag = true
-			edgesWriteFlag = false
+			readingStations = true
+			readingConnections = false
 			continue
 		}
+
 		if strings.Contains(line, "connections:") {
-			edgesWriteFlag = true
-			coordsWriteFlag = false
+			readingConnections = true
+			readingStations = false
 			continue
 		}
+
 		index := strings.IndexByte(line, '#')
 		if index != -1 {
 			line = line[:index]
 		}
+
 		if line == "" || line == "\n" {
 			continue
 		}
-		if coordsWriteFlag {
-			coordsSlice = append(coordsSlice, []byte(line)...)
-			coordsSlice = append(coordsSlice, '\n')
+
+		if readingStations {
+			if len(line) > 1000 {
+				return nil, fmt.Errorf("Error: Too long station line [%v]", len(line))
+			}
+			stationData = append(stationData, []byte(line)...)
+			stationData = append(stationData, '\n')
+			stationCount++
+			if stationCount > 10000 {
+				return nil, fmt.Errorf("Error: Too many stations [%v]", stationCount)
+			}
+			stationBytes += len(line)
+			if stationBytes > 100000000 {
+				return nil, fmt.Errorf("Error: Too large combined size of stations [%v]", stationBytes)
+			}
 		}
-		if edgesWriteFlag {
-			edgesSlice = append(edgesSlice, []byte(line)...)
-			edgesSlice = append(edgesSlice, '\n')
+
+		if readingConnections {
+			if len(line) > 1000 {
+				return nil, fmt.Errorf("Error: Too long connection line [%v]", len(line))
+			}
+			connectionData = append(connectionData, []byte(line)...)
+			connectionData = append(connectionData, '\n')
+			connectionCount++
+			if connectionCount > 10000000 {
+				return nil, fmt.Errorf("Error: More than 10 million connections, aborting to avoid crashing due to low memory.")
+			}
+			connectionBytes += len(line)
+			if connectionBytes > 200000000 {
+				return nil, fmt.Errorf("Error: Too large combined size of connections [%v]", connectionBytes)
+			}
 		}
 	}
+
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("Error: %v", err)
 	}
-	coordsSlice = coordsSlice[:len(coordsSlice)-1]
-	result = append(result, coordsSlice)
-	edgesSlice = edgesSlice[:len(edgesSlice)-1]
-	result = append(result, edgesSlice)
+	result = append(result, stationData)
+	result = append(result, connectionData)
 	return result, nil
 }

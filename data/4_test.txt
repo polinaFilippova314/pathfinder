@@ -1,3 +1,8 @@
+# Start: two 
+# End: four
+# Trains: 4
+# Turns: 6
+
 stations:
 one,1,1
 two,2,2

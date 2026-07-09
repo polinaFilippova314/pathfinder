@@ -9,10 +9,18 @@ import (
 
 func ParseStations(rawData []byte) ([]models.Station, error) {
 	stations := []models.Station{}
-	for _, stat := range strings.Split(string(rawData), "\n") {
-		parts := strings.Split(stat, ",")
+
+	if len(rawData) == 0 {
+		return stations, fmt.Errorf("Error: No valid stations in input")
+	}
+
+	for _, station := range strings.Split(string(rawData), "\n") {
+		if station == "" {
+			continue
+		}
+		parts := strings.Split(station, ",")
 		if len(parts) != 3 {
-			return nil, fmt.Errorf("Error: Invalid station format - %s", stat)
+			return nil, fmt.Errorf("Error: Invalid station format - %s", station)
 		}
 
 		name := strings.TrimSpace(parts[0])
@@ -39,7 +47,7 @@ func ParseStations(rawData []byte) ([]models.Station, error) {
 			return nil, fmt.Errorf("Error: Y coordinate is negative - %v", y)
 		}
 
-		stations = append(stations, models.Station{Name: name, X: uint32(x), Y: uint32(y)})
+		stations = append(stations, models.Station{Name: name, X: uint32(x), Y: uint32(y), Capacity: 1})
 		if len(stations) > 10000 {
 			return nil, fmt.Errorf("Error: Too many stations, maximum 10000")
 		}

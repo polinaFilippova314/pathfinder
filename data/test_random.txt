@@ -1,3 +1,5 @@
+# 10k random-ish stations stations and 25k random-ish connections
+
 stations:
 Station1,2424,3232
 Station2,505,505

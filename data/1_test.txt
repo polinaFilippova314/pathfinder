@@ -1,3 +1,9 @@
+# Start: bond_square
+# End: space_port
+# Trains: 4
+# Turns: 6
+
+Conditions:
 stations:
 bond_square,20,6
 apple_avenue,7,7

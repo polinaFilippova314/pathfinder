@@ -1,0 +1,117 @@
+package pathfinder
+
+import (
+	"fmt"
+	"pathfinder/models"
+	"time"
+)
+
+func buildTimeExpandedGraph(g models.Graph, start, end models.StationID, horizon models.Time, trains models.TrainCount) *Dinic {
+	maxLayers := horizon + 1
+	layerSize := models.FlowNodeID(len(g.Stations) * 2)
+
+	source := models.FlowNodeID(int(maxLayers) * int(layerSize))
+	sink := source + 1
+	d := NewDinic(int(sink + 1))
+	d.Source = source
+	d.Sink = sink
+	d.LayerSize = layerSize
+
+	d.AddEdge(source, inTimeExpandedNode(start, 0, layerSize), 0, 0, models.Capacity(trains), models.TypeStart)
+
+	for time := models.Time(0); time <= horizon; time++ {
+
+		d.AddEdge(outTimeExpandedNode(end, time, layerSize), sink, 0, 0, models.Capacity(trains), models.TypeEnd)
+
+		for stationID, station := range g.Stations {
+			d.AddEdge(
+				inTimeExpandedNode(models.StationID(stationID), time, layerSize),
+				outTimeExpandedNode(models.StationID(stationID), time, layerSize),
+				0,
+				0,
+				station.Capacity,
+				models.TypeInternal,
+			)
+			if time < horizon {
+				d.AddEdge(
+					outTimeExpandedNode(models.StationID(stationID), time, layerSize),
+					inTimeExpandedNode(models.StationID(stationID), time+1, layerSize),
+					0,
+					0,
+					station.Capacity,
+					models.TypeWait,
+				)
+			}
+		}
+
+		for edgeID, edge := range g.Edges {
+			infoID := models.FlowInfoID(edgeID)
+			arrivalTime := time + edge.Cost
+			if arrivalTime > horizon {
+				continue
+			}
+			d.AddEdge(
+				outTimeExpandedNode(edge.From, time, layerSize),
+				inTimeExpandedNode(edge.To, arrivalTime, layerSize),
+				models.Cost(edge.Cost),
+				infoID,
+				edge.Capacity,
+				models.TypeMove,
+			)
+			d.AddEdge(
+				outTimeExpandedNode(edge.To, time, layerSize),
+				inTimeExpandedNode(edge.From, arrivalTime, layerSize),
+				models.Cost(edge.Cost),
+				infoID,
+				edge.Capacity,
+				models.TypeMove,
+			)
+		}
+	}
+	return d
+}
+
+func inTimeExpandedNode(id models.StationID, time models.Time, layerSize models.FlowNodeID) models.FlowNodeID {
+	return models.FlowNodeID(id)*2 + models.FlowNodeID(time)*models.FlowNodeID(layerSize)
+}
+
+func outTimeExpandedNode(id models.StationID, time models.Time, layerSize models.FlowNodeID) models.FlowNodeID {
+	return inTimeExpandedNode(id, time, layerSize) + 1
+}
+
+func canFinishWithinHorizon(g models.Graph, start, end models.StationID, trains models.TrainCount, horizon models.Time) (bool, *Dinic) {
+	d := buildTimeExpandedGraph(g, start, end, horizon, trains)
+	result := d.MaxFlow(d.Source, d.Sink)
+	return result >= int(trains), d
+}
+
+func SolveTimeExpandedGraph(g models.Graph, start, end models.StationID, trains models.TrainCount, min, max models.Time) (models.Time, []models.Path, int, []int, error) {
+
+	startTime := time.Now()
+
+	var best *Dinic
+	var middle models.Time
+
+	for min < max {
+		middle = min + (max-min)/2
+		bigger, _ := canFinishWithinHorizon(g, start, end, trains, middle)
+		if bigger {
+			max = middle
+		} else {
+			min = middle + 1
+		}
+	}
+
+	ok, best := canFinishWithinHorizon(g, start, end, trains, min)
+	if !ok {
+		return 0, nil, 0, nil, fmt.Errorf("Something wrong with the final finish check in TEG")
+	}
+
+	fmt.Println("time-expanded graph took total: ", time.Since(startTime))
+
+	paths, lengths, longest, err := extractUsedPaths(best.Graph, best.Source, best.Sink, int(trains), best.LayerSize, models.ExtractTEG)
+	if err != nil {
+		return 0, nil, 0, nil, err
+	}
+	return min, paths, longest, lengths, nil
+}

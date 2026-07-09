@@ -61,7 +61,7 @@ func TestTimeToFinish(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := timeToFinish(tt.paths, tt.trains)
+			got := MinimumFinishTime(tt.paths, tt.trains)
 			if got != tt.want {
 				t.Fatalf("timeToFinish(%v, %d) = %d, want %d", tt.paths, tt.trains, got, tt.want)
 			}
