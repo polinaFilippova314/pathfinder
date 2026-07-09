@@ -7,7 +7,7 @@ import (
 func Create(rawData [][]byte) (models.Graph, error) {
 	graph := models.Graph{}
 
-	stations, err := parseStations(rawData[0])
+	stations, err := ParseStations(rawData[0])
 	if err != nil {
 		return graph, err
 	}
