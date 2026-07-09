@@ -26,8 +26,9 @@ func main() {
 		fmt.Fprint(os.Stderr, err)
 		return
 	}
+
 	if !args.Webpage {
-		fmt.Println("Initial Check:", time.Since(startTime))
+		fmt.Println("\nInitial Check:", time.Since(startTime))
 
 		// get the raw data from file
 		readStarted := time.Now()
@@ -57,14 +58,23 @@ func main() {
 		fmt.Println("Main pathfinder:", time.Since(solveStarted))
 
 		//create a slice of turns to use as our final result
-		turns, err := scheduler.ScheduleTrains(paths, args.NumberOfTrains)
+		data, err := scheduler.Flow(paths, args.NumberOfTrains, network)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
 			return
 		}
-
-		data, err := scheduler.Flow(paths, args.NumberOfTrains, graph)
 		cli.Print(data)
+
+		data2, err := pathfinder.Find(args.StartStation, args.EndStation, network)
+		if err != nil {
+			fmt.Fprint(os.Stderr, err)
+			return
+		}
+		fmt.Println("PolinaFinder")
+		fmt.Println(data2)
+
+		//cli.Print(data)
+		return
 	}
 
 	if args.Webpage {
@@ -74,6 +84,7 @@ func main() {
 			fmt.Fprint(os.Stderr, err)
 			return
 		}
+		return
 	}
 
 }

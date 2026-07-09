@@ -14,10 +14,10 @@ func Find(start string, end string, graph models.Graph) ([]models.Path, error) {
 	return result, nil
 }
 func findAllPath(start string, end string, graph models.Graph) ([]models.Path, error) {
-	usedEdges := make(map[[2]uint16]bool)
+	usedEdges := make(map[[2]models.StationID]bool)
 	result := []models.Path{}
 	visitedLocal := make([]bool, len(graph.Stations))
-	cameFrom := make([]uint16, len(graph.Stations))
+	cameFrom := make([]models.StationID, len(graph.Stations))
 
 	var err error
 	for {
@@ -29,7 +29,7 @@ func findAllPath(start string, end string, graph models.Graph) ([]models.Path, e
 
 		result = append(result, tempResult)
 		for i := 0; i < len(tempResult)-1; i++ {
-			usedEdges[[2]uint16{tempResult[i], tempResult[i+1]}] = true
+			usedEdges[[2]models.StationID{tempResult[i], tempResult[i+1]}] = true
 		}
 	}
 	if len(result) == 0 {

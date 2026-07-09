@@ -8,23 +8,23 @@ import (
 
 func defaultScheduler(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
 	lengthOfPath := calcLength(paths)
-	turns := timeToFinish(lengthOfPath, num)
+	turns := MinimumFinishTime(lengthOfPath, num)
 	distributedTrains := distributeTrains(lengthOfPath, num, turns)
 	distributedIndexes := distributeIndexes(num, distributedTrains)
 	allTrains := []models.Train{}
 	for i, v := range distributedIndexes {
 		for localId, x := range v {
 			for j := 1; j < len(paths[i]); j++ {
-				allTrains = append(allTrains, models.Train{Id: x, Station: paths[i][j], Turn: localId + j - 1})
+				allTrains = append(allTrains, models.Train{ID: x, Station: paths[i][j], Turn: localId + j - 1})
 			}
 		}
 	}
 	slices.SortFunc(allTrains, func(a, b models.Train) int {
-		return a.Id - b.Id
+		return a.ID - b.ID
 	})
 	result := make([]models.Turn, turns)
 	for _, v := range allTrains {
-		line := fmt.Sprintf("T%d-%s", v.Id, graph.Stations[v.Station].Name)
+		line := fmt.Sprintf("T%d-%s", v.ID, graph.Stations[v.Station].Name)
 		result[v.Turn].MovingTrains = append(result[v.Turn].MovingTrains, line)
 	}
 	return result, nil

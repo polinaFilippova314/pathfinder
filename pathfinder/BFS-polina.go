@@ -5,10 +5,10 @@ import (
 	"pathfinder/models"
 )
 
-func defaultBFS(start string, end string, graph models.Graph, usedEdges map[[2]uint16]bool, visitedLocal []bool, cameFrom []uint16) (models.Path, error) {
+func defaultBFS(start string, end string, graph models.Graph, usedEdges map[[2]models.StationID]bool, visitedLocal []bool, cameFrom []models.StationID) (models.Path, error) {
 	path := models.Path{}
-	var startID uint16
-	var endID uint16
+	var startID models.StationID
+	var endID models.StationID
 	var ok bool
 	if startID, ok = graph.StationMap[start]; !ok {
 		return nil, fmt.Errorf("Error: there is no %s station", start)
@@ -16,7 +16,7 @@ func defaultBFS(start string, end string, graph models.Graph, usedEdges map[[2]u
 	if endID, ok = graph.StationMap[end]; !ok {
 		return nil, fmt.Errorf("Error: there is no %s station", end)
 	}
-	queue := []uint16{startID}
+	queue := []models.StationID{startID}
 	clear(visitedLocal)
 	clear(cameFrom)
 	visitedLocal[startID] = true
@@ -27,7 +27,7 @@ outer:
 		current := queue[0]
 		queue = queue[1:]
 		for _, v := range graph.ConnectionMap[current] {
-			if visitedLocal[v] || usedEdges[[2]uint16{current, v}] {
+			if visitedLocal[v] || usedEdges[[2]models.StationID{current, v}] {
 				continue
 			}
 			visitedLocal[v] = true

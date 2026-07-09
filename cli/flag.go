@@ -21,6 +21,7 @@ func ParseConfig() (Config, error) {
 	//extra flag
 	flag.BoolVar(&cfg.Webpage, "webpage", false, "create a web page")
 	flag.BoolVar(&cfg.Webpage, "w", false, "create a web page")
+	flag.BoolVar(&cfg.Webpage, "server", false, "create a web page")
 
 	flag.BoolVar(&cfg.WeightedGraph, "optimised", false, "the path will be optimised by including distance")
 	flag.BoolVar(&cfg.WeightedGraph, "o", false, "the path will be optimised by including distance")
@@ -28,7 +29,11 @@ func ParseConfig() (Config, error) {
 	flag.Parse()
 	args := flag.Args()
 
-	if len(args) != 4 {
+	if cfg.Webpage {
+		return cfg, nil
+	}
+
+	if len(args) != 4 && !cfg.Webpage {
 		return Config{}, fmt.Errorf("Error: Incorrect amount of arguments\n")
 	}
 

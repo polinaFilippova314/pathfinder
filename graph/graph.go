@@ -81,7 +81,6 @@ func initializeGraph(rawData [][]byte) (models.Graph, error) {
 	if err != nil {
 		return graph, err
 	}
-	graph.CoordinateMap = coordMap
 	graph.Adjacency = adjacency
 	graph.Edges = edges
 	return graph, nil

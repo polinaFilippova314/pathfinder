@@ -1,7 +1,7 @@
 package models
 
 type Train struct {
-	Id      int
-	Station uint16
+	ID      int
+	Station StationID
 	Turn    int
 }

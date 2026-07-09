@@ -313,7 +313,7 @@ func TestParseConnectionsInvalidData(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			requireErrorContains(t, tt.wantErr, func() error {
-				_, _, err := parseConnections(tt.rawData, stationMap)
+				_, _, err := ParseConnections(tt.rawData, stationMap)
 				return err
 			})
 		})
@@ -399,7 +399,7 @@ func parseConnectionsNoPanic(t *testing.T, rawData []byte, stations map[string]m
 		}
 	}()
 
-	return parseConnections(rawData, stations)
+	return ParseConnections(rawData, stations)
 }
 
 func requireErrorContains(t *testing.T, want string, fn func() error) {
@@ -549,7 +549,7 @@ func TestParseCoordinatesMapsCoordinates(t *testing.T) {
 
 func TestParseConnectionsRejectsEmptyInput(t *testing.T) {
 	requireErrorContains(t, "No valid connections", func() error {
-		_, _, err := parseConnections(nil, map[string]models.StationID{"a": 0})
+		_, _, err := ParseConnections(nil, map[string]models.StationID{"a": 0})
 		return err
 	})
 }

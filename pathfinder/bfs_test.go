@@ -14,8 +14,8 @@ var case1 = models.Graph{
 		{Name: "3"},
 		{Name: "4"},
 	},
-	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
-	ConnectionMap: map[uint16][]uint16{
+	StationMap: map[string]models.StationID{"1": 1, "2": 2, "3": 3, "4": 4},
+	ConnectionMap: map[models.StationID][]models.StationID{
 		1: {2},
 		2: {3},
 		3: {4},
@@ -28,8 +28,8 @@ var case2 = models.Graph{
 		{Name: "1"},
 		{Name: "2"},
 	},
-	StationMap: map[string]uint16{"1": 1, "2": 2},
-	ConnectionMap: map[uint16][]uint16{
+	StationMap: map[string]models.StationID{"1": 1, "2": 2},
+	ConnectionMap: map[models.StationID][]models.StationID{
 		1: {2},
 	},
 }
@@ -42,8 +42,8 @@ var case3 = models.Graph{
 		{Name: "3"},
 		{Name: "4"},
 	},
-	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
-	ConnectionMap: map[uint16][]uint16{
+	StationMap: map[string]models.StationID{"1": 1, "2": 2, "3": 3, "4": 4},
+	ConnectionMap: map[models.StationID][]models.StationID{
 		1: {2, 3},
 		2: {4},
 		3: {4},
@@ -58,8 +58,8 @@ var case4 = models.Graph{
 		{Name: "3"},
 		{Name: "4"},
 	},
-	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
-	ConnectionMap: map[uint16][]uint16{
+	StationMap: map[string]models.StationID{"1": 1, "2": 2, "3": 3, "4": 4},
+	ConnectionMap: map[models.StationID][]models.StationID{
 		1: {2},
 		3: {4},
 	},
@@ -73,8 +73,8 @@ var case5 = models.Graph{
 		{Name: "3"},
 		{Name: "4"},
 	},
-	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
-	ConnectionMap: map[uint16][]uint16{
+	StationMap: map[string]models.StationID{"1": 1, "2": 2, "3": 3, "4": 4},
+	ConnectionMap: map[models.StationID][]models.StationID{
 		1: {2, 4},
 		2: {3},
 		3: {1},
@@ -88,8 +88,8 @@ var case6 = models.Graph{
 		{Name: "3"},
 		{Name: "4"},
 	},
-	StationMap: map[string]uint16{"1": 1, "2": 2, "3": 3, "4": 4},
-	ConnectionMap: map[uint16][]uint16{
+	StationMap: map[string]models.StationID{"1": 1, "2": 2, "3": 3, "4": 4},
+	ConnectionMap: map[models.StationID][]models.StationID{
 		1: {2, 3},
 		3: {2},
 	},
@@ -155,9 +155,9 @@ func TestBFS(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			usedEdges := make(map[[2]uint16]bool)
+			usedEdges := make(map[[2]models.StationID]bool)
 			visitedLocal := make([]bool, len(tt.graph.Stations))
-			cameFrom := make([]uint16, len(tt.graph.Stations))
+			cameFrom := make([]models.StationID, len(tt.graph.Stations))
 			got, err := defaultBFS(tt.start, tt.end, tt.graph, usedEdges, visitedLocal, cameFrom)
 			if tt.wantErr && err == nil {
 				t.Errorf("expected error but got nil")
@@ -254,14 +254,14 @@ func BenchmarkFind(b *testing.B) {
 }
 func generateLargeGraph(size int) models.Graph {
 	stations := make([]models.Station, size+1)
-	stationMap := make(map[string]uint16, size)
-	connectionMap := make(map[uint16][]uint16, size)
+	stationMap := make(map[string]models.StationID, size)
+	connectionMap := make(map[models.StationID][]models.StationID, size)
 
 	for i := 1; i <= size; i++ {
 		stations[i] = models.Station{Name: fmt.Sprintf("%d", i)}
-		stationMap[fmt.Sprintf("%d", i)] = uint16(i)
+		stationMap[fmt.Sprintf("%d", i)] = models.StationID(i)
 		if i < size {
-			connectionMap[uint16(i)] = []uint16{uint16(i + 1)}
+			connectionMap[models.StationID(i)] = []models.StationID{models.StationID(i + 1)}
 		}
 	}
 	return models.Graph{
