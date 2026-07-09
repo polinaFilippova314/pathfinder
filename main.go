@@ -15,23 +15,26 @@ func main() {
 	args, err := cli.Check()
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
+		return
 	}
 	// get the raw data from file
 	rawData, err := parser.ReadData(args.PathToFile)
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
+		return
 	}
 	//create a graph with a rawdata
 	graph, err := graph.Create(rawData)
 
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
+		return
 	}
 	//create paths for start and end stations
 	paths, err := pathfinder.Find(args.StartStation, args.EndStation, graph)
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
-		os.Exit(1)
+		return
 	}
 	//create a da
 
