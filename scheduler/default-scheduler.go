@@ -3,6 +3,7 @@ package scheduler
 import (
 	"fmt"
 	"pathfinder/models"
+	"slices"
 )
 
 func defaultScheduler(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
@@ -12,12 +13,15 @@ func defaultScheduler(paths []models.Path, num int, graph models.Graph) ([]model
 	distributedIndexes := distributeIndexes(num, distributedTrains)
 	allTrains := []models.Train{}
 	for i, v := range distributedIndexes {
-		for _, x := range v {
-			for j := 0; j < len(paths[i]); j++ {
-				allTrains = append(allTrains, models.Train{Id: x, Station: paths[i][j], Turn: x + j})
+		for localId, x := range v {
+			for j := 1; j < len(paths[i]); j++ {
+				allTrains = append(allTrains, models.Train{Id: x, Station: paths[i][j], Turn: localId + j - 1})
 			}
 		}
 	}
+	slices.SortFunc(allTrains, func(a, b models.Train) int {
+		return a.Id - b.Id
+	})
 	result := make([]models.Turn, turns)
 	for _, v := range allTrains {
 		line := fmt.Sprintf("T%d-%s", v.Id, graph.Stations[v.Station].Name)
@@ -25,7 +29,6 @@ func defaultScheduler(paths []models.Path, num int, graph models.Graph) ([]model
 	}
 	return result, nil
 }
-
 func calcLength(paths []models.Path) []int {
 	result := []int{}
 	for _, v := range paths {
