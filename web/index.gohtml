@@ -1,0 +1,27 @@
+<!doctype html>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+        <title>CHOO CHOO</title>
+        <link rel="stylesheet" href="/static/styles/style.css" />
+    </head>
+    <body>
+        <form>
+        <select name="network" id="network" required>Select Network
+        {{range .Networks}}
+        <option value="{{.}}">{{.}}</option>
+        {{end}}
+        </select>
+        <select name="start" id="start" required>Start Station</select>
+        <select name="end" id="end" required>End Station</select>
+        <input type="number" name="trains" required>
+        <button type="submit" name="run" id="run" value="true">CHOO CHOO!</button>
+        </form>
+        <script id="network-stations-data" type="application/json">
+           {{.NetworkStationsJSON}}
+         </script>
+        <script src="/static/scripts/animation.js"></script>
+        <script src="/static/scripts/index.js"></script>
+    </body>
+</html>

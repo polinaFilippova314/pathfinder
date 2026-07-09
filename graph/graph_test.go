@@ -106,9 +106,9 @@ func TestCreateRejectsWrongRawDataSections(t *testing.T) {
 }
 
 func TestParseStationsValidData(t *testing.T) {
-	got, err := parseStations([]byte(" alpha , 0 , 1\nbeta, 2, 3\n"))
+	got, err := ParseStations([]byte(" alpha , 0 , 1\nbeta, 2, 3"))
 	if err != nil {
-		t.Fatalf("parseStations() error = %v, want nil", err)
+		t.Fatalf("ParseStations() error = %v, want nil", err)
 	}
 
 	want := []models.Station{
@@ -116,7 +116,7 @@ func TestParseStationsValidData(t *testing.T) {
 		{Name: "beta", X: 2, Y: 3, Capacity: 1},
 	}
 	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("parseStations() = %#v, want %#v", got, want)
+		t.Fatalf("ParseStations() = %#v, want %#v", got, want)
 	}
 }
 
@@ -181,7 +181,7 @@ func TestParseStationsInvalidData(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			requireErrorContains(t, tt.wantErr, func() error {
-				_, err := parseStations(tt.rawData)
+				_, err := ParseStations(tt.rawData)
 				return err
 			})
 		})

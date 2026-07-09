@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-func parseStations(rawData []byte) ([]models.Station, error) {
+func ParseStations(rawData []byte) ([]models.Station, error) {
 	stations := []models.Station{}
 
 	if len(rawData) == 0 {

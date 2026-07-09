@@ -21,6 +21,7 @@ func ParseConfig() (Config, error) {
 	//extra flag
 	flag.BoolVar(&cfg.Webpage, "webpage", false, "create a web page")
 	flag.BoolVar(&cfg.Webpage, "w", false, "create a web page")
+	flag.BoolVar(&cfg.Webpage, "server", false, "create a web page")
 
 	flag.BoolVar(&cfg.WeightedGraph, "optimised", false, "the path will be optimised by including distance")
 	flag.BoolVar(&cfg.WeightedGraph, "o", false, "the path will be optimised by including distance")

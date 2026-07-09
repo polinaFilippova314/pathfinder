@@ -58,7 +58,7 @@ func initializeGraph(rawData [][]byte) (models.Graph, error) {
 		return graph, fmt.Errorf("Invalid number of data blocks: %v", len(rawData))
 	}
 
-	stations, err := parseStations(rawData[0])
+	stations, err := ParseStations(rawData[0])
 	if err != nil {
 		return graph, err
 	}
