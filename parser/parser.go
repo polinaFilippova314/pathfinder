@@ -50,6 +50,8 @@ func ReadData(pathToFile string) ([][]byte, error) {
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("Error: %v", err)
 	}
+	coordsSlice = coordsSlice[:len(coordsSlice)-1]
+	edgesSlice = edgesSlice[:len(edgesSlice)-1]
 	result = append(result, coordsSlice)
 	result = append(result, edgesSlice)
 	return result, nil
