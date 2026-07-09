@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-func parseStations(rawData []byte) ([]models.Station, error) {
+func ParseStations(rawData []byte) ([]models.Station, error) {
 	stations := []models.Station{}
 	for _, stat := range strings.Split(string(rawData), "\n") {
 		parts := strings.Split(stat, ",")
