@@ -1,7 +1,7 @@
 # Start: two 
 # End: four
-# Turns: 6
 # Trains: 4
+# Turns: 6
 
 stations:
 one,1,1

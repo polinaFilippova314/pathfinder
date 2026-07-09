@@ -1,0 +1,81 @@
+package pathfinder
+
+import (
+	"fmt"
+	"pathfinder/models"
+)
+
+func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID, count int, layerSize models.FlowNodeID, mode models.ExtractionMode) ([]models.Path, []int, int, error) {
+	paths := make([]models.Path, 0, count)
+	var longest int
+	var lengths []int
+	var currentStation models.StationID
+	var nextStation models.StationID
+
+	for range count {
+		path := models.Path{}
+		current := source
+		length := 0
+
+		for current != sink {
+			found := false
+			switch mode {
+			case models.ExtractTEG:
+				currentStation, _, _ = decodeTEGNode(current, layerSize)
+			case models.ExtractRegular:
+				currentStation = models.StationID(current / 2)
+			}
+
+			for edgeIndex := range graph[current] {
+				edge := &graph[current][edgeIndex]
+				switch mode {
+				case models.ExtractTEG:
+					nextStation, _, _ = decodeTEGNode(edge.To, layerSize)
+				case models.ExtractRegular:
+					nextStation = models.StationID(edge.To / 2)
+				}
+
+				if edge.OriginalCap == 0 || edge.OriginalCap <= edge.Capacity {
+					continue
+				}
+
+				edge.Capacity++
+
+				switch edge.Type {
+				case models.TypeStart:
+				case models.TypeEnd:
+				case models.TypeInternal:
+				case models.TypeWait:
+					path = append(path, currentStation)
+				case models.TypeMove:
+					path = append(path, nextStation)
+					length += int(edge.Cost)
+				}
+
+				current = edge.To
+				found = true
+				break
+
+			}
+
+			if !found {
+				return nil, nil, 0, fmt.Errorf("Error: Something wrong when extracting paths - %v", mode)
+			}
+		}
+
+		lengths = append(lengths, length)
+		if length > longest {
+			longest = length
+		}
+		paths = append(paths, path)
+	}
+
+	return paths, lengths, longest, nil
+}
+
+func decodeTEGNode(nodeID models.FlowNodeID, layerSize models.FlowNodeID) (models.StationID, models.Time, int) {
+	station := models.StationID((nodeID % layerSize) / 2)
+	time := models.Time(nodeID / layerSize)
+	side := int((nodeID % layerSize) % 2)
+	return station, time, side
+}

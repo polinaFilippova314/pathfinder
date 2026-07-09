@@ -119,9 +119,9 @@ func TestDinicExtractPathsReturnsUsedStationPaths(t *testing.T) {
 	d := BuildDinicNetwork(g, 0, 2, 1)
 	flow := d.MaxFlow(d.Source, d.Sink)
 
-	paths, longest, lengths, err := d.extractPaths(d.Source, d.Sink, flow)
+	paths, lengths, longest, err := extractUsedPaths(d.Graph, d.Source, d.Sink, flow, 0, models.ExtractRegular)
 	if err != nil {
-		t.Fatalf("extractPaths() error = %v, want nil", err)
+		t.Fatalf("extractUsedPaths() error = %v, want nil", err)
 	}
 
 	wantPaths := []models.Path{{1, 2}}
@@ -135,9 +135,9 @@ func TestDinicExtractPathsReturnsUsedStationPaths(t *testing.T) {
 
 func TestDinicExtractPathsErrorsWhenFlowEdgesAreMissing(t *testing.T) {
 	d := NewDinic(2)
-	_, _, _, err := d.extractPaths(0, 1, 1)
+	_, _, _, err := extractUsedPaths(d.Graph, 0, 1, 1, 0, models.ExtractRegular)
 	if err == nil {
-		t.Fatal("extractPaths() error = nil, want error")
+		t.Fatal("extractUsedPaths() error = nil, want error")
 	}
 }
 
@@ -148,10 +148,10 @@ func TestBuildDinicNetworkUsesSplitNodesAndCapacities(t *testing.T) {
 	if d.Source != 6 || d.Sink != 7 || len(d.Graph) != 8 {
 		t.Fatalf("source, sink, nodes = %d, %d, %d; want 6, 7, 8", d.Source, d.Sink, len(d.Graph))
 	}
-	if got := d.Graph[d.Source][0]; got.To != inNode(0) || got.Capacity != 1 || got.Type != models.TypeStart {
+	if got := d.Graph[d.Source][0]; got.To != inNode(0) || got.Capacity != models.InfiniteCapacity || got.Type != models.TypeStart {
 		t.Fatalf("source edge = %#v, want unit-capacity edge to start in-node", got)
 	}
-	if !hasFlowEdge(d.Graph[outNode(2)], d.Sink, 1, models.TypeEnd) {
+	if !hasFlowEdge(d.Graph[outNode(2)], d.Sink, models.InfiniteCapacity, models.TypeEnd) {
 		t.Fatalf("end out-node edges = %#v, want unit-capacity edge to sink", d.Graph[outNode(2)])
 	}
 	if !hasFlowEdge(d.Graph[inNode(1)], outNode(1), 1, models.TypeInternal) {
@@ -250,9 +250,9 @@ func TestMinCostMaxFlowExtractsUsedStationPaths(t *testing.T) {
 	m := initMinCostMaxFlow(linearFlowGraph(), 0, 2, 1)
 	flow := m.RunFlow(1)
 
-	paths, longest, lengths, err := m.extractMinCostMaxFlowPaths(int(flow))
+	paths, lengths, longest, err := extractUsedPaths(m.Graph, m.Source, m.Sink, int(flow), 0, models.ExtractRegular)
 	if err != nil {
-		t.Fatalf("extractMinCostMaxFlowPaths() error = %v, want nil", err)
+		t.Fatalf("extractUsedPaths() error = %v, want nil", err)
 	}
 
 	wantPaths := []models.Path{{1, 2}}
@@ -319,12 +319,12 @@ func TestCalculateHorizonUsesCeilingBatchesPlusDistance(t *testing.T) {
 }
 
 func TestBuildTimeExpandedGraphUsesExpectedLayers(t *testing.T) {
-	d := buildTimeExpandedGraph(linearFlowGraph(), 0, 2, 2)
+	d := buildTimeExpandedGraph(linearFlowGraph(), 0, 2, 2, 2)
 
 	if d.LayerSize != 6 || d.Source != 18 || d.Sink != 19 || len(d.Graph) != 20 {
 		t.Fatalf("layerSize, source, sink, nodes = %d, %d, %d, %d; want 6, 18, 19, 20", d.LayerSize, d.Source, d.Sink, len(d.Graph))
 	}
-	if got := d.Graph[d.Source][0]; got.To != inTimeExpandedNode(0, 0, d.LayerSize) || got.Capacity != 1 || got.Type != models.TypeStart {
+	if got := d.Graph[d.Source][0]; got.To != inTimeExpandedNode(0, 0, d.LayerSize) || got.Capacity != 2 || got.Type != models.TypeStart {
 		t.Fatalf("source edge = %#v, want train edge to start at t=0", got)
 	}
 }
@@ -338,9 +338,9 @@ func TestTimeExpandedNodeEncodingRoundTrips(t *testing.T) {
 	}
 
 	d := &Dinic{LayerSize: layerSize}
-	station, time, side := decodeTimeExpandedNode(out, d)
+	station, time, side := decodeTEGNode(out, d.LayerSize)
 	if station != 2 || time != 3 || side != 1 {
-		t.Fatalf("decodeTimeExpandedNode() = %d, %d, %d; want 2, 3, 1", station, time, side)
+		t.Fatalf("decodeTEGNode() = %d, %d, %d; want 2, 3, 1", station, time, side)
 	}
 }
 
@@ -376,9 +376,9 @@ func TestExtractTimeExpandedPathsErrorsWhenFlowEdgesAreMissing(t *testing.T) {
 		Max:       1,
 	}
 
-	_, _, _, err := extractTimeExpandedPaths(d)
+	_, _, _, err := extractUsedPaths(d.Graph, d.Source, d.Sink, 1, d.LayerSize, models.ExtractTEG)
 	if err == nil {
-		t.Fatal("extractTimeExpandedPaths() error = nil, want error")
+		t.Fatal("extractUsedPaths() error = nil, want error")
 	}
 }
 

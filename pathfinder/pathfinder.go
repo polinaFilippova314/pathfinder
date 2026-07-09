@@ -17,7 +17,7 @@ func FindPaths(startName string, endName string, g models.Graph, trains models.T
 		return nil, fmt.Errorf("No flow found between start and end.")
 	}
 
-	_, maxPathLength, _, err := d.extractPaths(d.Source, d.Sink, maxFlow)
+	_, _, maxPathLength, err := extractUsedPaths(d.Graph, d.Source, d.Sink, maxFlow, 0, models.ExtractRegular)
 	if err != nil {
 		return nil, err
 	}

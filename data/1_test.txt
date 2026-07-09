@@ -1,7 +1,7 @@
 # Start: bond_square
 # End: space_port
-# Turns: 6
 # Trains: 4
+# Turns: 6
 
 Conditions:
 stations:

@@ -1,7 +1,6 @@
 package pathfinder
 
 import (
-	"fmt"
 	"math"
 	"pathfinder/models"
 	"pathfinder/scheduler"
@@ -140,7 +139,7 @@ func FindMinCostMaxFlowPaths(g models.Graph, start, end models.StationID, trains
 			break
 		}
 
-		newPaths, newLongest, newLengths, err := m.extractMinCostMaxFlowPaths(flow)
+		newPaths, newLengths, newLongest, err := extractUsedPaths(m.Graph, m.Source, m.Sink, int(i), 0, models.ExtractRegular)
 		if err != nil {
 			return nil, 0, nil, err
 		}
@@ -152,49 +151,5 @@ func FindMinCostMaxFlowPaths(g models.Graph, start, end models.StationID, trains
 			paths, lengths, longest = newPaths, newLengths, newLongest
 		}
 	}
-	return paths, longest, lengths, nil
-}
-
-func (m *MinCostMaxFlow) extractMinCostMaxFlowPaths(maxFlow int) ([]models.Path, int, []int, error) {
-	paths := make([]models.Path, 0, maxFlow)
-	var longest int
-	lengths := []int{}
-
-	for i := 0; i < maxFlow; i++ {
-		path := models.Path{}
-		current := m.Source
-		length := 0
-
-		for current != m.Sink {
-			found := false
-			for edgeIndex := range m.Graph[current] {
-				edge := &m.Graph[current][edgeIndex]
-
-				if edge.OriginalCap == 0 || edge.OriginalCap <= edge.Capacity {
-					continue
-				}
-
-				edge.Capacity++
-
-				if models.Cost(edge.Cost) > 0 {
-					nextStation := models.StationID(edge.To / 2)
-					path = append(path, nextStation)
-				}
-				length += int(models.Cost(edge.Cost))
-				current = edge.To
-				found = true
-				break
-			}
-			if !found {
-				return nil, 0, nil, fmt.Errorf("Error: Something wrong extracting paths from FindMinCostMaxFlowPaths.")
-			}
-		}
-		lengths = append(lengths, length)
-		if length > longest {
-			longest = length
-		}
-		paths = append(paths, path)
-	}
-
 	return paths, longest, lengths, nil
 }

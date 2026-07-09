@@ -14,5 +14,12 @@ type FlowEdgeIndex uint32
 type FlowInfoID uint32
 type Path []StationID
 
+type ExtractionMode uint8
+
+const (
+	ExtractRegular ExtractionMode = iota
+	ExtractTEG
+)
+
 const InfiniteCapacity Capacity = math.MaxUint16
 const InfiniteCost Cost = math.MaxInt32

@@ -1,7 +1,7 @@
-# Start: jungle 
+# Start: jungle
 # End: desert
-# Turns: 8
 # Trains: 10
+# Turns: 8
 
 stations:
 jungle,5,16
