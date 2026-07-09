@@ -6,8 +6,7 @@ import (
 )
 
 func Flow(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
-
-	return nil, nil
+	return defaultScheduler(paths, num, graph)
 }
 
 func timeToFinish(pl []int, trains int) int {

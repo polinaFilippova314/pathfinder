@@ -23,6 +23,7 @@ func main() {
 	}
 	//create a graph with a rawdata
 	graph, err := graph.Create(rawData)
+
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
 	}
@@ -30,6 +31,7 @@ func main() {
 	paths, err := pathfinder.Find(args.StartStation, args.EndStation, graph)
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
+		os.Exit(1)
 	}
 	//create a da
 

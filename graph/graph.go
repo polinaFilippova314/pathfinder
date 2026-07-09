@@ -31,6 +31,5 @@ func Create(rawData [][]byte) (models.Graph, error) {
 		return graph, err
 	}
 	graph.CoordinateMap = coordMap
-
 	return graph, nil
 }

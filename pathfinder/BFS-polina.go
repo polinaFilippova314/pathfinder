@@ -7,8 +7,15 @@ import (
 
 func BFS(start string, end string, graph models.Graph, usedEdges map[[2]uint16]bool, visitedLocal []bool, cameFrom []uint16) (models.Path, error) {
 	path := models.Path{}
-	startID := graph.StationMap[start]
-	endID := graph.StationMap[end]
+	var startID uint16
+	var endID uint16
+	var ok bool
+	if startID, ok = graph.StationMap[start]; !ok {
+		return nil, fmt.Errorf("Error: there is no %s station", start)
+	}
+	if endID, ok = graph.StationMap[end]; !ok {
+		return nil, fmt.Errorf("Error: there is no %s station", end)
+	}
 	queue := []uint16{startID}
 	clear(visitedLocal)
 	clear(cameFrom)
