@@ -25,14 +25,14 @@ func Server(port string) error {
 
 	networks, netMap, err := findNetworks()
 	if err != nil {
-		fmt.Println("Error building networks, something is wrong")
+		fmt.Println("Error building networks, something is wrong - ", err)
 	}
 	app.Networks = networks
 	app.NetworkMap = netMap
 
 	stationMap, err := findAllStations()
 	if err != nil {
-		fmt.Println("Error building stations, something is wrong")
+		fmt.Println("Error building stations, something is wrong - ", err)
 	}
 	app.NetworkStations = stationMap
 
@@ -145,7 +145,7 @@ func findAllStations() (map[string][]string, error) {
 	for _, network := range networkPaths {
 		stations, err := findNetworkStations(network)
 		if err != nil {
-			return nil, err
+			continue
 		}
 		name := strings.TrimSuffix(filepath.Base(network), ".txt")
 		stationMap[name] = stations

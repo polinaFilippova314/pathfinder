@@ -88,6 +88,14 @@ func ReadData(pathToFile string) ([][]byte, error) {
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("Error: %v", err)
 	}
+	if len(connectionData) > 5 {
+		connectionData = connectionData[:len(connectionData)-1]
+	}
+
+	if len(stationData) > 5 {
+		stationData = stationData[:len(stationData)-1]
+	}
+
 	result = append(result, stationData)
 	result = append(result, connectionData)
 	return result, nil
