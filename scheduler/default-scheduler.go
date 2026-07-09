@@ -1,0 +1,62 @@
+package scheduler
+
+import (
+	"fmt"
+	"pathfinder/models"
+	"slices"
+)
+
+func defaultScheduler(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
+	lengthOfPath := calcLength(paths)
+	turns := timeToFinish(lengthOfPath, num)
+	distributedTrains := distributeTrains(lengthOfPath, num, turns)
+	distributedIndexes := distributeIndexes(num, distributedTrains)
+	allTrains := []models.Train{}
+	for i, v := range distributedIndexes {
+		for localId, x := range v {
+			for j := 1; j < len(paths[i]); j++ {
+				allTrains = append(allTrains, models.Train{Id: x, Station: paths[i][j], Turn: localId + j - 1})
+			}
+		}
+	}
+	slices.SortFunc(allTrains, func(a, b models.Train) int {
+		return a.Id - b.Id
+	})
+	result := make([]models.Turn, turns)
+	for _, v := range allTrains {
+		line := fmt.Sprintf("T%d-%s", v.Id, graph.Stations[v.Station].Name)
+		result[v.Turn].MovingTrains = append(result[v.Turn].MovingTrains, line)
+	}
+	return result, nil
+}
+func calcLength(paths []models.Path) []int {
+	result := []int{}
+	for _, v := range paths {
+		result = append(result, len(v)-1)
+	}
+	return result
+}
+func distributeTrains(lenOfPath []int, num int, turns int) []int {
+	result := make([]int, len(lenOfPath))
+	for i, v := range lenOfPath {
+		result[i] = turns - v + 1
+	}
+	return result
+}
+func distributeIndexes(num int, distributedTrains []int) [][]int {
+	result := make([][]int, len(distributedTrains))
+	index := 1
+	for index <= num {
+		for i := 0; i < len(distributedTrains); i++ {
+			if distributedTrains[i] != 0 {
+				result[i] = append(result[i], index)
+				distributedTrains[i]--
+				index++
+			} else {
+				continue
+			}
+
+		}
+	}
+	return result
+}
