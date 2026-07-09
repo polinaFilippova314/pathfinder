@@ -158,7 +158,7 @@ func TestBFS(t *testing.T) {
 			usedEdges := make(map[[2]uint16]bool)
 			visitedLocal := make([]bool, len(tt.graph.Stations))
 			cameFrom := make([]uint16, len(tt.graph.Stations))
-			got, err := BFS(tt.start, tt.end, tt.graph, usedEdges, visitedLocal, cameFrom)
+			got, err := defaultBFS(tt.start, tt.end, tt.graph, usedEdges, visitedLocal, cameFrom)
 			if tt.wantErr && err == nil {
 				t.Errorf("expected error but got nil")
 			}

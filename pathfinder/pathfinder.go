@@ -20,7 +20,7 @@ func findAllPath(start string, end string, graph models.Graph) ([]models.Path, e
 	var err error
 	for {
 		tempResult := models.Path{}
-		tempResult, err = BFS(start, end, graph, usedEdges, visitedLocal, cameFrom)
+		tempResult, err = defaultBFS(start, end, graph, usedEdges, visitedLocal, cameFrom)
 		if err != nil {
 			break
 		}

@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-func parseConnections(rawData []byte, stations map[string]uint16) ([][]uint16, map[uint16][]uint16, error){
+func parseConnections(rawData []byte, stations map[string]uint16) ([][]uint16, map[uint16][]uint16, error) {
 	connections := [][]uint16{}
 	connMap := make(map[uint16][]uint16)
 	for _, conn := range strings.Split(string(rawData), "\n") {
@@ -17,6 +17,7 @@ func parseConnections(rawData []byte, stations map[string]uint16) ([][]uint16, m
 		if start > end {
 			start, end = end, start
 		}
+
 		startID, exists := stations[start]
 		if !exists {
 			return nil, nil, fmt.Errorf("Error: Connection start not found - %v", start)
