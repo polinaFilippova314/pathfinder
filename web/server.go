@@ -82,23 +82,6 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 	renderTemplate(w, r, http.StatusOK, app.Tmpl, data)
 }
 
-func textify(s []models.Turn) (string, error) {
-	var result strings.Builder
-	if s == nil {
-		return "", fmt.Errorf("Empty turn slice")
-	}
-	for num, turn := range s {
-		result.WriteString(strconv.Itoa(num + 1))
-		result.WriteString(": ")
-		for _, train := range turn.MovingTrains {
-			result.WriteString(train)
-			result.WriteString(" ")
-		}
-		result.WriteString("\n")
-	}
-	return result.String(), nil
-}
-
 func (app *Application) serverPathfinder() (string, models.Time, string, error) {
 	var result string
 	var duration time.Duration
@@ -143,7 +126,7 @@ func (app *Application) serverPathfinder() (string, models.Time, string, error) 
 		}
 		turns = models.Time(len(turnSlice))
 
-		result, err = textify(turnSlice)
+		result, err = scheduler.Textify(turnSlice)
 		if err != nil {
 			return "", 0, "", err
 		}

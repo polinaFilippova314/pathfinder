@@ -39,7 +39,7 @@ func ParseConfig() (Config, error) {
 
 	num, err := strconv.Atoi(args[3])
 
-	if err != nil {
+	if err != nil || num < 1 || num > 1000000 {
 		return Config{}, fmt.Errorf("Error: Invalid number of trains\n")
 	}
 

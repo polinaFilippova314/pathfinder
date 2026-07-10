@@ -8,6 +8,7 @@ import (
 	"pathfinder/models"
 	"pathfinder/parser"
 	"pathfinder/pathfinder"
+	"pathfinder/scheduler"
 	"pathfinder/web"
 	"time"
 )
@@ -55,7 +56,21 @@ func main() {
 			fmt.Fprint(os.Stderr, err)
 			return
 		}
+
+		schedule, err := scheduler.DefaultScheduler(paths, int(trains), network)
+		if err != nil {
+			fmt.Fprint(os.Stderr, err)
+			return
+		}
+		stringthing, err := scheduler.Textify(schedule)
+		if err != nil {
+			fmt.Fprint(os.Stderr, err)
+			return
+		}
+
+		fmt.Println(stringthing)
 		fmt.Println("\nMain pathfinder:", time.Since(solveStarted))
+		fmt.Println("Total Time:", time.Since(startTime))
 		fmt.Println(paths)
 
 		return

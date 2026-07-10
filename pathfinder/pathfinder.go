@@ -54,16 +54,5 @@ func FindPaths(start string, end string, g models.Graph, trains models.TrainCoun
 	fmt.Println("Path Lengths", lengths)
 	fmt.Println("MCMF took: ", MCMFTime)
 
-	fmt.Println("\nUsing time-expanded graph!")
-	TEGTime, TEGTurns, paths, err := SolveTimeExpandedGraph(g, start, end, trains)
-	if err != nil {
-		return nil, err
-	}
-
-	fmt.Println("Min turns to complete:", TEGTurns)
-	_, lengths = parsePaths(paths)
-	fmt.Println("Path Lengths", lengths)
-	fmt.Println("TEG took: ", TEGTime)
-
 	return paths, nil
 }
