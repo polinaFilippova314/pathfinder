@@ -8,13 +8,14 @@ import (
 )
 
 func Find(start string, end string, graph models.Graph) ([]models.Path, error) {
-	_, result, err := FindAllPath(start, end, graph)
+	bfsEdgeMap := BuildBFSEdges(graph)
+	_, result, err := FindAllPath(start, end, graph, bfsEdgeMap)
 	if err != nil {
 		return nil, err
 	}
 	return result, nil
 }
-func FindAllPath(start string, end string, graph models.Graph) (time.Duration, []models.Path, error) {
+func FindAllPath(start string, end string, graph models.Graph, bfsEdgeMap map[models.StationID][]models.StationID) (time.Duration, []models.Path, error) {
 	startTime := time.Now()
 	usedEdges := make(map[[2]models.StationID]bool)
 	result := []models.Path{}
@@ -24,7 +25,7 @@ func FindAllPath(start string, end string, graph models.Graph) (time.Duration, [
 	var err error
 	for {
 		tempResult := models.Path{}
-		tempResult, err = defaultBFS(start, end, graph, usedEdges, visitedLocal, cameFrom)
+		tempResult, err = defaultBFS(start, end, graph, usedEdges, visitedLocal, cameFrom, bfsEdgeMap)
 		if err != nil {
 			break
 		}
@@ -32,6 +33,7 @@ func FindAllPath(start string, end string, graph models.Graph) (time.Duration, [
 		result = append(result, tempResult)
 		for i := 0; i < len(tempResult)-1; i++ {
 			usedEdges[[2]models.StationID{tempResult[i], tempResult[i+1]}] = true
+			usedEdges[[2]models.StationID{tempResult[i+1], tempResult[i]}] = true
 		}
 	}
 	if len(result) == 0 {
