@@ -35,19 +35,19 @@ func ParseStations(rawData []byte) ([]models.Station, error) {
 		if err != nil {
 			return nil, fmt.Errorf("Error: Could not convert to int - %s", xs)
 		}
-		if x < 0 {
-			return nil, fmt.Errorf("Error: X coordinate is negative - %v", x)
+		if x < 0 || x > 65535 {
+			return nil, fmt.Errorf("Error: invalid X coordinate - %v", x)
 		}
 
 		y, err := strconv.Atoi(ys)
 		if err != nil {
 			return nil, fmt.Errorf("Error: Could not convert to int - %s", ys)
 		}
-		if y < 0 {
-			return nil, fmt.Errorf("Error: Y coordinate is negative - %v", y)
+		if y < 0 || y > 65535 {
+			return nil, fmt.Errorf("Error: invalid Y coordinate - %v", y)
 		}
 
-		stations = append(stations, models.Station{Name: name, X: uint32(x), Y: uint32(y), Capacity: 1})
+		stations = append(stations, models.Station{Name: name, X: uint16(x), Y: uint16(y), Capacity: 1})
 		if len(stations) > 10000 {
 			return nil, fmt.Errorf("Error: Too many stations, maximum 10000")
 		}

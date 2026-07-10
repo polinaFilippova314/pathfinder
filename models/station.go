@@ -2,8 +2,8 @@ package models
 
 type Station struct {
 	Name            string
-	X               uint32
-	Y               uint32
+	X               uint16
+	Y               uint16
 	DistanceToEnd   int
 	DistanceToStart int
 	Capacity        Capacity

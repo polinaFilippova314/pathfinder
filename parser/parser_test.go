@@ -11,11 +11,11 @@ import (
 func TestReadDataParsesStationsAndConnections(t *testing.T) {
 	path := writeParserTestFile(t, "network.txt", `# ignored before sections
 stations:
-a,0,0 # start station
-b,1,1
+alpha,0,0 # start station
+beta,1,1
 
 connections:
-a-b # only route
+alpha-beta # only route
 `)
 
 	got, err := ReadData(path)
@@ -24,8 +24,8 @@ a-b # only route
 	}
 
 	want := [][]byte{
-		[]byte("a,0,0 \nb,1,1\n"),
-		[]byte("a-b \n"),
+		[]byte("alpha,0,0 \nbeta,1,1"),
+		[]byte("alpha-beta "),
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("ReadData() = %#v, want %#v", got, want)
