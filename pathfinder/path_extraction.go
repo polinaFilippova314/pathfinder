@@ -41,7 +41,7 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 
 				switch edge.Type {
 				case models.TypeStart:
-					path = append(path, currentStation)
+					path = append(path, nextStation)
 				case models.TypeEnd:
 				case models.TypeInternal:
 				case models.TypeWait:

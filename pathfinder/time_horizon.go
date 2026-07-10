@@ -1,6 +1,8 @@
 package pathfinder
 
-import "pathfinder/models"
+import (
+	"pathfinder/models"
+)
 
 func calculateHorizon(maxFlow models.TrainCount, trains models.TrainCount, distance int) int {
 	t := int(trains)

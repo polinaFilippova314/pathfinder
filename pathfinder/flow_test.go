@@ -124,13 +124,13 @@ func TestDinicExtractPathsReturnsUsedStationPaths(t *testing.T) {
 		t.Fatalf("extractUsedPaths() error = %v, want nil", err)
 	}
 
-	wantPaths := []models.Path{{1, 2}}
+	wantPaths := []models.Path{{0, 1, 2}}
 	if !reflect.DeepEqual(paths, wantPaths) {
 		t.Fatalf("paths = %#v, want %#v", paths, wantPaths)
 	}
 	longest, lengths := parsePaths(paths)
-	if longest != 2 || !reflect.DeepEqual(lengths, []int{2}) {
-		t.Fatalf("longest, lengths = %d, %#v; want 2, []int{2}", longest, lengths)
+	if longest != 3 || !reflect.DeepEqual(lengths, []int{3}) {
+		t.Fatalf("longest, lengths = %d, %#v; want 3, []int{3}", longest, lengths)
 	}
 }
 
@@ -256,13 +256,13 @@ func TestMinCostMaxFlowExtractsUsedStationPaths(t *testing.T) {
 		t.Fatalf("extractUsedPaths() error = %v, want nil", err)
 	}
 
-	wantPaths := []models.Path{{1, 2}}
+	wantPaths := []models.Path{{0, 1, 2}}
 	if !reflect.DeepEqual(paths, wantPaths) {
 		t.Fatalf("paths = %#v, want %#v", paths, wantPaths)
 	}
 	longest, lengths := parsePaths(paths)
-	if longest != 2 || !reflect.DeepEqual(lengths, []int{2}) {
-		t.Fatalf("longest, lengths = %d, %#v; want 2, []int{2}", longest, lengths)
+	if longest != 3 || !reflect.DeepEqual(lengths, []int{3}) {
+		t.Fatalf("longest, lengths = %d, %#v; want 3, []int{3}", longest, lengths)
 	}
 }
 
@@ -272,7 +272,7 @@ func TestFindMinCostMaxFlowPathsReturnsBestSinglePath(t *testing.T) {
 		t.Fatalf("FindMinCostMaxFlowPaths() error = %v, want nil", err)
 	}
 
-	wantPaths := []models.Path{{1, 2}}
+	wantPaths := []models.Path{{0, 1, 2}}
 	if !reflect.DeepEqual(paths, wantPaths) {
 		t.Fatalf("paths = %#v, want %#v", paths, wantPaths)
 	}
@@ -363,10 +363,10 @@ func TestSolveTimeExpandedGraphFindsMinimumAndExtractsPath(t *testing.T) {
 		t.Fatalf("SolveTimeExpandedGraph() error = %v, want nil", err)
 	}
 
-	wantPaths := []models.Path{{1, 2}}
+	wantPaths := []models.Path{{0, 1, 2}}
 	longest, lengths := parsePaths(paths)
-	if minTime != 2 || !reflect.DeepEqual(paths, wantPaths) || longest != 2 || !reflect.DeepEqual(lengths, []int{2}) {
-		t.Fatalf("minTime, paths, longest, lengths = %d, %#v, %d, %#v; want 2, %#v, 2, []int{2}", minTime, paths, longest, lengths, wantPaths)
+	if minTime != 2 || !reflect.DeepEqual(paths, wantPaths) || longest != 3 || !reflect.DeepEqual(lengths, []int{3}) {
+		t.Fatalf("minTime, paths, longest, lengths = %d, %#v, %d, %#v; want 2, %#v, 3, []int{3}", minTime, paths, longest, lengths, wantPaths)
 	}
 }
 

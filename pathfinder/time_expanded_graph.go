@@ -87,6 +87,10 @@ func canFinishWithinHorizon(g models.Graph, start, end models.StationID, trains 
 
 func SolveTimeExpandedGraph(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, models.Time, []models.Path, error) {
 
+	if trains > 65535 {
+		return 0, 0, nil, fmt.Errorf("Error: Too many trains, TEG maxes out at 65535. [%v]", trains)
+	}
+
 	startTime := time.Now()
 
 	startID, endID := g.StationMap[start], g.StationMap[end]
@@ -112,7 +116,6 @@ func SolveTimeExpandedGraph(g models.Graph, start, end string, trains models.Tra
 	costPerTurn := 1500 + 6*len(g.Stations) + 4*len(g.Edges)
 	totalCost := int(max) * costPerTurn
 
-	fmt.Println("Sanity check count: ", totalCost)
 	if totalCost > 5_000_000_0 {
 		return 0, 0, nil, fmt.Errorf("Too expensive, TEG will take forever!")
 	}
@@ -135,12 +138,9 @@ func SolveTimeExpandedGraph(g models.Graph, start, end string, trains models.Tra
 		return 0, 0, nil, fmt.Errorf("Something wrong with the final finish check in TEG")
 	}
 
-	fmt.Println("time-expanded graph took total: ", time.Since(startTime))
-
 	paths, err = extractUsedPaths(best.Graph, best.Source, best.Sink, trains, best.LayerSize, models.ExtractTEG)
 	if err != nil {
 		return 0, 0, nil, err
 	}
-	fmt.Println(time.Since(startTime), min, paths)
 	return time.Since(startTime), min, paths, nil
 }

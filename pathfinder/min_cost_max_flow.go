@@ -155,13 +155,12 @@ func FindMinCostMaxFlowPaths(g models.Graph, start, end string, trains models.Tr
 		if err != nil {
 			return 0, nil, err
 		}
-		_, newLengths := parsePaths(newPaths)
+		newLengths, _ := scheduler.CalcWeightedLengths(newPaths, g)
 		finish := scheduler.MinimumFinishTime(newLengths, int(trains))
 		if finish < minTime {
 			minTime = finish
 			paths = newPaths
 		}
 	}
-	fmt.Println(time.Since(startTime), paths)
 	return time.Since(startTime), paths, nil
 }
