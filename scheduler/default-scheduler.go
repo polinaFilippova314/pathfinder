@@ -9,18 +9,27 @@ import (
 )
 
 func DefaultScheduler(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
-	lengthOfPath := calcLength(paths)
+	if len(paths) == 0 {
+		return nil, fmt.Errorf("Error: DefaultScheduler recieved empty path slice [%v]", paths)
+	}
+
+	lengthOfPath, legCosts := CalcWeightedLengths(paths, graph)
 	turns := MinimumFinishTime(lengthOfPath, num)
 	distributedTrains := distributeTrains(lengthOfPath, num, turns)
 	distributedIndexes := distributeIndexes(num, distributedTrains)
 	allTrains := []models.Train{}
-	for i, v := range distributedIndexes {
-		for localId, x := range v {
-			for j := 1; j < len(paths[i]); j++ {
-				allTrains = append(allTrains, models.Train{ID: x, Station: paths[i][j], Turn: localId + j - 1})
+
+	for i, trainIDs := range distributedIndexes {
+		for localId, trainID := range trainIDs {
+			elapsed := 0
+
+			for legIndex, legCost := range legCosts[i] {
+				elapsed += legCost
+				allTrains = append(allTrains, models.Train{ID: trainID, Station: paths[i][legIndex+1], Turn: localId + elapsed - 1})
 			}
 		}
 	}
+
 	slices.SortFunc(allTrains, func(a, b models.Train) int {
 		return a.ID - b.ID
 	})
@@ -31,13 +40,34 @@ func DefaultScheduler(paths []models.Path, num int, graph models.Graph) ([]model
 	}
 	return result, nil
 }
-func calcLength(paths []models.Path) []int {
+
+func CalcLength(paths []models.Path) []int {
 	result := []int{}
 	for _, v := range paths {
 		result = append(result, len(v)-1)
 	}
 	return result
 }
+
+func CalcWeightedLengths(paths []models.Path, g models.Graph) ([]int, [][]int) {
+	totalLengths := make([]int, len(paths))
+	legCosts := make([][]int, len(paths))
+	for i, path := range paths {
+		for j := 1; j < len(path); j++ {
+			from := path[j-1]
+			to := path[j]
+			for _, edgeID := range g.Adjacency[from] {
+				if (g.Edges[edgeID].To == to && g.Edges[edgeID].From == from) || (g.Edges[edgeID].To == from && g.Edges[edgeID].From == to) {
+					totalLengths[i] += int(g.Edges[edgeID].Cost)
+					legCosts[i] = append(legCosts[i], int(g.Edges[edgeID].Cost))
+					break
+				}
+			}
+		}
+	}
+	return totalLengths, legCosts
+}
+
 func distributeTrains(lenOfPath []int, num int, turns int) []int {
 	result := make([]int, len(lenOfPath))
 	for i, v := range lenOfPath {
@@ -45,12 +75,13 @@ func distributeTrains(lenOfPath []int, num int, turns int) []int {
 	}
 	return result
 }
+
 func distributeIndexes(num int, distributedTrains []int) [][]int {
 	result := make([][]int, len(distributedTrains))
 	index := 1
 	for index <= num {
 		for i := 0; i < len(distributedTrains); i++ {
-			if distributedTrains[i] != 0 {
+			if distributedTrains[i] > 0 {
 				result[i] = append(result[i], index)
 				distributedTrains[i]--
 				index++
