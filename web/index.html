@@ -24,9 +24,11 @@
         <div>{{.Duration}}</div>
         <div>{{.Turns}}</div>
         <pre>{{.Result}}</pre>
+        <pre>{{.Err}}</pre>
+        <canvas id="graphContainer" width="500" height="500"></canvas>
         <script id="network-stations-data" type="application/json">
-           {{.NetworkStationsJSON}}
-         </script>
+            {{.NetworkStationsJSON}}
+        </script>
         <script src="/static/scripts/animation.js"></script>
         <script src="/static/scripts/index.js"></script>
     </body>

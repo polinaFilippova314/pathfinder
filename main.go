@@ -17,7 +17,6 @@ const port string = ":8080"
 
 func main() {
 
-	//parse the flags
 	startTime := time.Now()
 	args, err := cli.ParseConfig()
 	trains := models.TrainCount(args.NumberOfTrains)
@@ -28,30 +27,20 @@ func main() {
 	}
 
 	if !args.Webpage {
-		fmt.Println("\nInitial Check:", time.Since(startTime))
 
-		// get the raw data from file
-		readStarted := time.Now()
 		rawData, err := parser.ReadData(args.PathToFile)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
 			return
 		}
-		fmt.Println("Data reading:", time.Since(readStarted))
 
-		//create a graph with a rawdata
-		graphStarted := time.Now()
 		network, err := graph.Create(rawData, args.StartStation, args.EndStation)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
 			return
 		}
-		fmt.Println("Graph Creation:", time.Since(graphStarted))
 
-		//create paths for start and end stations
-		solveStarted := time.Now()
-		paths, err := pathfinder.FindPaths(args.StartStation, args.EndStation, network, trains)
-		//paths, err := pathfinder.Find(args.StartStation, args.EndStation, network)
+		paths, err := pathfinder.Find(args.StartStation, args.EndStation, network)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
 			return
@@ -62,22 +51,27 @@ func main() {
 			fmt.Fprint(os.Stderr, err)
 			return
 		}
+
 		stringthing, err := scheduler.Textify(schedule)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
 			return
 		}
 
-		fmt.Println(stringthing)
-		fmt.Println("\nMain pathfinder:", time.Since(solveStarted))
 		fmt.Println("Total Time:", time.Since(startTime))
-		fmt.Println(paths)
+		fmt.Println(stringthing)
 
 		return
 	}
 
 	if args.Webpage {
-		fmt.Println("Server Started at [localhost:8080]")
+		fmt.Println(`   _____                 . . . . . o o o o o
+  __|[_]|__ ___________ _______    ____      o
+ |[] [] []| [] [] [] [] [_____(__  ][]]_n_n__][.
+_|________|_[_________]_[________]_|__|________)<
+  oo    oo 'oo      oo ' oo    oo 'oo 0000---oo\_
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~`)
+		fmt.Printf("\nServer Started at [localhost:%v]\n", port)
 		err = web.Server(port)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
@@ -85,5 +79,4 @@ func main() {
 		}
 		return
 	}
-
 }

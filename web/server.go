@@ -32,6 +32,7 @@ func Server(port string) error {
 	if err != nil {
 		fmt.Println("Error building networks, something is wrong - ", err)
 	}
+
 	app.Networks = networks
 	app.NetworkMap = netMap
 
@@ -52,8 +53,8 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 	data := PageData{}
 	networkStationsBytes, err := json.Marshal(app.NetworkStations)
 	if err != nil {
-		fmt.Println("Error Marshalling the NetworkStations")
-		renderTemplate(w, r, http.StatusBadRequest, app.Tmpl, data)
+		data.Err = fmt.Sprint(err)
+		renderTemplate(w, http.StatusBadRequest, app.Tmpl, data)
 		return
 	}
 	data.NetworkStationsJSON = template.JS(networkStationsBytes)
@@ -61,17 +62,20 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 
 	err = app.validateURLParams(r)
 	if err != nil {
+		if r.URL.Path == "" || fmt.Sprint(err) == "no network" {
+			renderTemplate(w, http.StatusOK, app.Tmpl, data)
+			return
+		}
+
 		data.Err = fmt.Sprint(err)
-		fmt.Println(data.Err)
-		renderTemplate(w, r, http.StatusBadRequest, app.Tmpl, data)
+		renderTemplate(w, http.StatusBadRequest, app.Tmpl, data)
 		return
 	}
 
 	duration, time, result, err := app.serverPathfinder()
 	if err != nil {
 		data.Err = fmt.Sprint(err)
-		fmt.Println(data.Err)
-		renderTemplate(w, r, http.StatusBadRequest, app.Tmpl, data)
+		renderTemplate(w, http.StatusBadRequest, app.Tmpl, data)
 		return
 	}
 
@@ -79,7 +83,7 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 	data.Duration = duration
 	data.Turns = int(time)
 
-	renderTemplate(w, r, http.StatusOK, app.Tmpl, data)
+	renderTemplate(w, http.StatusOK, app.Tmpl, data)
 }
 
 func (app *Application) serverPathfinder() (string, models.Time, string, error) {
@@ -111,7 +115,11 @@ func (app *Application) serverPathfinder() (string, models.Time, string, error) 
 	case "dinic":
 		duration, paths, err = pathfinder.FindDinicPaths(app.Cfg.Graph, app.Cfg.Start, app.Cfg.End, app.Cfg.Trains)
 	case "polinabfs":
-		duration, paths, err = pathfinder.FindAllPath(app.Cfg.Start, app.Cfg.End, app.Cfg.Graph)
+		bfsEdgeMap := pathfinder.BuildBFSEdges(graph)
+		duration, paths, err = pathfinder.FindAllPath(app.Cfg.Start, app.Cfg.End, app.Cfg.Graph, bfsEdgeMap)
+	}
+	if err != nil {
+		return "", 0, "", err
 	}
 
 	switch app.Cfg.Mode {
@@ -119,7 +127,6 @@ func (app *Application) serverPathfinder() (string, models.Time, string, error) 
 		result, TEGTurns = scheduler.TEGScheduler(paths, app.Cfg.Graph)
 		turns = models.Time(TEGTurns)
 	default:
-		fmt.Println(turnSlice)
 		turnSlice, err = scheduler.DefaultScheduler(paths, int(app.Cfg.Trains), graph)
 		if err != nil {
 			return "", 0, "", err
@@ -139,7 +146,7 @@ func (app *Application) validateURLParams(r *http.Request) error {
 
 	network := r.URL.Query().Get("network")
 	if _, exists := app.NetworkMap[network]; !exists {
-		return fmt.Errorf("Error: Invalid network name [%v]", network)
+		return fmt.Errorf("no network")
 	}
 
 	startStation := r.URL.Query().Get("start")
@@ -181,7 +188,7 @@ func (app *Application) validateURLParams(r *http.Request) error {
 	return nil
 }
 
-func renderTemplate(w http.ResponseWriter, r *http.Request, status int, tmpl *template.Template, data PageData) {
+func renderTemplate(w http.ResponseWriter, status int, tmpl *template.Template, data PageData) {
 	var buf bytes.Buffer
 
 	err := tmpl.ExecuteTemplate(&buf, "index.html", data)
