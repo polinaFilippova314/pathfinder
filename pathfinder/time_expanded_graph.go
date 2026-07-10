@@ -86,6 +86,9 @@ func canFinishWithinHorizon(g models.Graph, start, end models.StationID, trains 
 }
 
 func SolveTimeExpandedGraph(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, models.Time, []models.Path, error) {
+	if start == end {
+		return 0, 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
+	}
 
 	if trains > 65535 {
 		return 0, 0, nil, fmt.Errorf("Error: Too many trains, TEG maxes out at 65535. [%v]", trains)

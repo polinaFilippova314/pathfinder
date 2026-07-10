@@ -50,13 +50,16 @@ func Server(port string) error {
 }
 
 func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
+	startTime := time.Now()
 	data := PageData{}
+
 	networkStationsBytes, err := json.Marshal(app.NetworkStations)
 	if err != nil {
 		data.Err = fmt.Sprint(err)
 		renderTemplate(w, http.StatusBadRequest, app.Tmpl, data)
 		return
 	}
+
 	data.NetworkStationsJSON = template.JS(networkStationsBytes)
 	data.Networks = app.Networks
 
@@ -72,7 +75,7 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	duration, time, result, err := app.serverPathfinder()
+	_, turnsTaken, result, err := app.serverPathfinder()
 	if err != nil {
 		data.Err = fmt.Sprint(err)
 		renderTemplate(w, http.StatusBadRequest, app.Tmpl, data)
@@ -80,8 +83,8 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	data.Result = result
-	data.Duration = duration
-	data.Turns = int(time)
+	data.Duration = fmt.Sprint(time.Since(startTime))
+	data.Turns = int(turnsTaken)
 
 	renderTemplate(w, http.StatusOK, app.Tmpl, data)
 }

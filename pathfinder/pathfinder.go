@@ -16,6 +16,10 @@ func Find(start string, end string, graph models.Graph) ([]models.Path, error) {
 	return result, nil
 }
 func FindAllPath(start string, end string, graph models.Graph, bfsEdgeMap map[models.StationID][]models.StationID) (time.Duration, []models.Path, error) {
+	if start == end {
+		return 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
+	}
+	
 	startTime := time.Now()
 	usedEdges := make(map[[2]models.StationID]bool)
 	result := []models.Path{}

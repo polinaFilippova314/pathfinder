@@ -1,6 +1,7 @@
 package pathfinder
 
 import (
+	"fmt"
 	"pathfinder/models"
 	"time"
 )
@@ -191,6 +192,9 @@ func outNode(id models.StationID) models.FlowNodeID {
 }
 
 func FindDinicPaths(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, []models.Path, error) {
+	if start == end {
+		return 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
+	}
 	startTime := time.Now()
 	startID, endID := g.StationMap[start], g.StationMap[end]
 	d := BuildDinicNetwork(g, startID, endID, models.TrainCount(trains))
