@@ -1,9 +1,11 @@
 package pathfinder
 
 import (
+	"fmt"
 	"math"
 	"pathfinder/models"
 	"pathfinder/scheduler"
+	"time"
 )
 
 type MinCostMaxFlow struct {
@@ -95,8 +97,9 @@ func initMinCostMaxFlow(g models.Graph, start models.StationID, end models.Stati
 	return m
 }
 
-func (m *MinCostMaxFlow) RunFlow(pathCount models.Capacity) models.Capacity {
+func (m *MinCostMaxFlow) RunFlow(pc models.TrainCount) models.TrainCount {
 	flow := models.Capacity(0)
+	pathCount := models.Capacity(pc)
 	for flow < pathCount && m.Dijkstra(m.Source, m.Sink) {
 		pushed := pathCount - flow
 
@@ -121,35 +124,44 @@ func (m *MinCostMaxFlow) RunFlow(pathCount models.Capacity) models.Capacity {
 		}
 		flow += pushed
 	}
-	return flow
+	return models.TrainCount(flow)
 }
 
-func FindMinCostMaxFlowPaths(g models.Graph, start, end models.StationID, trains models.TrainCount, maxFlow models.Capacity) ([]models.Path, int, []int, error) {
+func FindMinCostMaxFlowPaths(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, []models.Path, error) {
+
+	startTime := time.Now()
+
+	startID, endID := g.StationMap[start], g.StationMap[end]
+
+	d := BuildDinicNetwork(g, startID, endID, models.TrainCount(trains))
+
+	maxFlow := d.MaxFlow(d.Source, d.Sink)
+
+	if maxFlow == 0 {
+		return 0, nil, fmt.Errorf("No flow found between start and end.")
+	}
 
 	var paths []models.Path
-	var lengths []int
-	var longest int
 	minTime := int(math.MaxUint32)
 
-	for i := models.Capacity(1); i <= maxFlow; i++ {
-
-		m := initMinCostMaxFlow(g, start, end, models.Capacity(i))
+	for i := models.TrainCount(1); i <= maxFlow; i++ {
+		m := initMinCostMaxFlow(g, startID, endID, models.Capacity(i))
 		flow := int(m.RunFlow(i))
 		if flow < int(models.Capacity(i)) {
 			break
 		}
 
-		newPaths, newLengths, newLongest, err := extractUsedPaths(m.Graph, m.Source, m.Sink, int(i), 0, models.ExtractRegular)
+		newPaths, err := extractUsedPaths(m.Graph, m.Source, m.Sink, i, 0, models.ExtractRegular)
 		if err != nil {
-			return nil, 0, nil, err
+			return 0, nil, err
 		}
-
+		_, newLengths := parsePaths(newPaths)
 		finish := scheduler.MinimumFinishTime(newLengths, int(trains))
-
 		if finish < minTime {
 			minTime = finish
-			paths, lengths, longest = newPaths, newLengths, newLongest
+			paths = newPaths
 		}
 	}
-	return paths, longest, lengths, nil
+	fmt.Println(time.Since(startTime), paths)
+	return time.Since(startTime), paths, nil
 }

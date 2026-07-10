@@ -185,7 +185,7 @@ func TestScheduler(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, _ := defaultScheduler(tt.paths, tt.num, tt.graph)
+			got, _ := DefaultScheduler(tt.paths, tt.num, tt.graph)
 			if len(got) != len(tt.expected) {
 				t.Fatalf("got %d turns, want %d", len(got), len(tt.expected))
 			}

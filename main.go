@@ -8,7 +8,6 @@ import (
 	"pathfinder/models"
 	"pathfinder/parser"
 	"pathfinder/pathfinder"
-	"pathfinder/scheduler"
 	"pathfinder/web"
 	"time"
 )
@@ -56,25 +55,9 @@ func main() {
 			fmt.Fprint(os.Stderr, err)
 			return
 		}
-		fmt.Println("Main pathfinder:", time.Since(solveStarted))
+		fmt.Println("\nMain pathfinder:", time.Since(solveStarted))
+		fmt.Println(paths)
 
-		//create a slice of turns to use as our final result
-		data, err := scheduler.Flow(paths, args.NumberOfTrains, network)
-		if err != nil {
-			fmt.Fprint(os.Stderr, err)
-			return
-		}
-		cli.Print(data)
-
-		data2, err := pathfinder.Find(args.StartStation, args.EndStation, network)
-		if err != nil {
-			fmt.Fprint(os.Stderr, err)
-			return
-		}
-		fmt.Println("PolinaFinder")
-		fmt.Println(data2)
-
-		//cli.Print(data)
 		return
 	}
 

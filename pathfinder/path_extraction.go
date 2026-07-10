@@ -5,10 +5,8 @@ import (
 	"pathfinder/models"
 )
 
-func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID, count int, layerSize models.FlowNodeID, mode models.ExtractionMode) ([]models.Path, []int, int, error) {
+func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID, count models.TrainCount, layerSize models.FlowNodeID, mode models.ExtractionMode) ([]models.Path, error) {
 	paths := make([]models.Path, 0, count)
-	var longest int
-	var lengths []int
 	var currentStation models.StationID
 	var nextStation models.StationID
 
@@ -43,6 +41,7 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 
 				switch edge.Type {
 				case models.TypeStart:
+					path = append(path, currentStation)
 				case models.TypeEnd:
 				case models.TypeInternal:
 				case models.TypeWait:
@@ -59,18 +58,14 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 			}
 
 			if !found {
-				return nil, nil, 0, fmt.Errorf("Error: Something wrong when extracting paths - %v", mode)
+				return nil, fmt.Errorf("Error: Something wrong when extracting paths - %v", mode)
 			}
 		}
 
-		lengths = append(lengths, length)
-		if length > longest {
-			longest = length
-		}
 		paths = append(paths, path)
 	}
 
-	return paths, lengths, longest, nil
+	return paths, nil
 }
 
 func decodeTEGNode(nodeID models.FlowNodeID, layerSize models.FlowNodeID) (models.StationID, models.Time, int) {
@@ -78,4 +73,17 @@ func decodeTEGNode(nodeID models.FlowNodeID, layerSize models.FlowNodeID) (model
 	time := models.Time(nodeID / layerSize)
 	side := int((nodeID % layerSize) % 2)
 	return station, time, side
+}
+
+func parsePaths(paths []models.Path) (int, []int) {
+	var longest int
+	var pathLens []int
+
+	for _, path := range paths {
+		if len(path) > longest {
+			longest = len(path)
+		}
+		pathLens = append(pathLens, len(path))
+	}
+	return longest, pathLens
 }

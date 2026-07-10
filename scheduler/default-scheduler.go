@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"pathfinder/models"
 	"slices"
+	"strconv"
+	"strings"
 )
 
-func defaultScheduler(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
+func DefaultScheduler(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
 	lengthOfPath := calcLength(paths)
 	turns := MinimumFinishTime(lengthOfPath, num)
 	distributedTrains := distributeTrains(lengthOfPath, num, turns)
@@ -59,4 +61,40 @@ func distributeIndexes(num int, distributedTrains []int) [][]int {
 		}
 	}
 	return result
+}
+
+func TEGScheduler(paths []models.Path, g models.Graph) (string, int) {
+	max := 0
+	startStationID := paths[0][0]
+	var result strings.Builder
+	for _, path := range paths {
+		if len(path) > max {
+			max = len(path)
+		}
+	}
+
+	slices.Reverse(paths)
+
+	for i := range max {
+		if i == 0 {
+			continue
+		}
+		result.WriteString(strconv.Itoa(i))
+		result.WriteString(": ")
+		for j, path := range paths {
+			if i >= len(path) {
+				continue
+			}
+			if path[i] == startStationID {
+				continue
+			}
+			result.WriteString("T")
+			result.WriteString(strconv.Itoa(j + 1))
+			result.WriteString("-")
+			result.WriteString(g.Stations[path[i]].Name)
+			result.WriteString(" ")
+		}
+		result.WriteString("\n")
+	}
+	return result.String(), max - 1
 }
