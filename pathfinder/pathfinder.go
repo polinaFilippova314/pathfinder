@@ -44,18 +44,14 @@ func FindPaths(start string, end string, g models.Graph, trains models.TrainCoun
 
 	fmt.Println("\nUsing min-cost max-flow!")
 	MCMFTime, paths, err := FindMinCostMaxFlowPaths(g, start, end, trains)
-	longest, lengths := parsePaths(paths)
+	_, lengths := parsePaths(paths)
 	minTime := scheduler.MinimumFinishTime(lengths, int(trains))
 	if err != nil {
 		return nil, err
 	}
 	fmt.Println("Min turns to complete:", minTime)
-	for _, v := range paths {
-		fmt.Println(v)
-	}
 
 	fmt.Println("Path Lengths", lengths)
-	fmt.Println("Longest path:", longest)
 	fmt.Println("MCMF took: ", MCMFTime)
 
 	fmt.Println("\nUsing time-expanded graph!")
@@ -63,13 +59,10 @@ func FindPaths(start string, end string, g models.Graph, trains models.TrainCoun
 	if err != nil {
 		return nil, err
 	}
+
 	fmt.Println("Min turns to complete:", TEGTurns)
-	for _, v := range paths {
-		fmt.Println(v)
-	}
-	longest, lengths = parsePaths(paths)
+	_, lengths = parsePaths(paths)
 	fmt.Println("Path Lengths", lengths)
-	fmt.Println("Longest path:", longest)
 	fmt.Println("TEG took: ", TEGTime)
 
 	return paths, nil

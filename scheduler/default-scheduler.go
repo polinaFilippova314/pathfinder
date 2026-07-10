@@ -65,6 +65,13 @@ func distributeIndexes(num int, distributedTrains []int) [][]int {
 
 func TEGScheduler(paths []models.Path, g models.Graph) (string, int) {
 	max := 0
+	if len(paths) == 0 {
+		return "", 0
+	}
+	if len(paths[0]) == 0 {
+		return "", 0
+	}
+
 	startStationID := paths[0][0]
 	var result strings.Builder
 	for _, path := range paths {
