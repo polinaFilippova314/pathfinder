@@ -88,7 +88,7 @@ func initializeGraph(rawData [][]byte) (models.Graph, error) {
 
 func finalizeGraph(g models.Graph) (models.Graph, error) {
 
-	coordMap, err := parseCoordinates(g.Stations)
+	coordMap, err := ParseCoordinates(g.Stations)
 	if err != nil {
 		return g, err
 	}

@@ -207,7 +207,7 @@ func TestParseCoordinatesRejectsDuplicateCoordinates(t *testing.T) {
 	}
 
 	requireErrorContains(t, "Second station existing coordinates", func() error {
-		_, err := parseCoordinates(stations)
+		_, err := ParseCoordinates(stations)
 		return err
 	})
 }
@@ -536,14 +536,14 @@ func TestParseCoordinatesMapsCoordinates(t *testing.T) {
 		{Name: "b", X: 9, Y: 10},
 	}
 
-	got, err := parseCoordinates(stations)
+	got, err := ParseCoordinates(stations)
 	if err != nil {
-		t.Fatalf("parseCoordinates() error = %v, want nil", err)
+		t.Fatalf("ParseCoordinates() error = %v, want nil", err)
 	}
 
 	want := map[models.Coordinate]models.StationID{{X: 7, Y: 8}: 0, {X: 9, Y: 10}: 1}
 	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("parseCoordinates() = %#v, want %#v", got, want)
+		t.Fatalf("ParseCoordinates() = %#v, want %#v", got, want)
 	}
 }
 

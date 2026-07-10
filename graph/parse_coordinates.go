@@ -5,7 +5,7 @@ import (
 	"pathfinder/models"
 )
 
-func parseCoordinates(stations []models.Station) (map[models.Coordinate]models.StationID, error) {
+func ParseCoordinates(stations []models.Station) (map[models.Coordinate]models.StationID, error) {
 	coordMap := make(map[models.Coordinate]models.StationID)
 	for i, station := range stations {
 		coords := models.Coordinate{X: station.X, Y: station.Y}
