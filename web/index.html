@@ -1,35 +1,42 @@
 <!doctype html>
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta http-equiv="X-UA-Compatible" content="ie=edge" />
-        <title>CHOO CHOO</title>
-        <link rel="stylesheet" href="/static/styles/style.css" />
-    </head>
-    <body>
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Pathfinder</title>
+    <link rel="stylesheet" href="/static/styles/index.css" />
+</head>
+
+<body>
+    <h1 class="header">Pathfinder</h1>
+    <p>Train routing and scheduling</p>
+    <main class="container">
         <form>
-        <select name="network" id="network" required>Select Network
-        {{range .Networks}}
-        <option value="{{.}}">{{.}}</option>
-        {{end}}
-        </select>
-        <select name="start" id="start" required>Start Station</select>
-        <select name="end" id="end" required>End Station</select>
-        <input type="number" name="trains" required>
-        <button type="submit" name="mode" id="mode" value="teg">TEG</button>
-        <button type="submit" name="mode" id="mode" value="mcmf">MCMF</button>
-        <button type="submit" name="mode" id="mode" value="dinic">Dinic</button>
-        <button type="submit" name="mode" id="mode" value="polinabfs">BFS</button>
+            <select name="network" id="network" required>Select Network
+                {{range .Networks}}
+                <option value="{{.}}">{{.}}</option>
+                {{end}}
+            </select>
+            <select name="start" id="start" required>Start Station</select>
+            <select name="end" id="end" required>End Station</select>
+            <input type="number" name="trains" required>
+            <button type="submit" name="mode" id="mode" value="teg">TEG</button>
+            <button type="submit" name="mode" id="mode" value="mcmf">MCMF</button>
+            <button type="submit" name="mode" id="mode" value="dinic">Dinic</button>
+            <button type="submit" name="mode" id="mode" value="polinabfs">BFS</button>
         </form>
-        <div>{{.Duration}}</div>
-        <div>{{.Turns}}</div>
-        <pre>{{.Result}}</pre>
-        <pre>{{.Err}}</pre>
-        <canvas id="graphContainer" width="500" height="500"></canvas>
-        <script id="network-stations-data" type="application/json">
+    </main>
+    <div class="result-atrb duration"><h2>Time elapsed</h2>{{.Duration}}</div>
+    <div class="result-atrb turns"><h2>Total turns</h2>{{.Turns}}</div>
+    <pre>{{.Result}}</pre>
+    <pre>{{.Err}}</pre>
+    <canvas id="graphContainer" width="500" height="500"></canvas>
+    <script id="network-stations-data" type="application/json">
             {{.NetworkStationsJSON}}
         </script>
-        <script src="/static/scripts/animation.js"></script>
-        <script src="/static/scripts/index.js"></script>
-    </body>
+    <script src="/static/scripts/animation.js"></script>
+    <script src="/static/scripts/index.js"></script>
+</body>
+
 </html>

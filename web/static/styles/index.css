@@ -1,0 +1,189 @@
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --bg: #f8f9fa;
+    --surface: #ffffff;
+    --surface-muted: #f1f3f5;
+    --border: #dee2e6;
+    --border-strong: #ced4da;
+    --text-primary: #1d3557;
+    --text-secondary: #6c757d;
+    --text-muted: #adb5bd;
+    --red: #a32d2d;
+    --red-bg: #fcebeb;
+    --blue: #185fa5;
+    --blue-bg: #e6f1fb;
+    --green: #3b6d11;
+    --green-bg: #eaf3de;
+    --radius: 8px;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #0f1117;
+        --surface: #1a1d27;
+        --surface-muted: #22263a;
+        --border: #2d3142;
+        --border-strong: #3d4158;
+        --text-primary: #f1faee;
+        --text-secondary: #8892a4;
+        --text-muted: #4a5068;
+        --red: #f09595;
+        --red-bg: #3d1a1a;
+        --blue: #85b7eb;
+        --blue-bg: #0c1f35;
+        --green: #97c459;
+        --green-bg: #1a2e0a;
+    }
+}
+
+body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    padding: 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.header {
+    font-size: 28px;
+    font-weight: 500;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+}
+
+body > p {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-bottom: 2rem;
+}
+
+.container {
+    margin-bottom: 1.5rem;
+}
+
+form {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+select, input[type="number"] {
+    font-size: 14px;
+    padding: 7px 15px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border-strong);
+    background: var(--surface-muted);
+    color: var(--text-primary);
+    outline: none;
+    font-family: inherit;
+}
+
+select:focus, input[type="number"]:focus {
+    border-color: var(--blue);
+}
+
+input[type="number"] {
+    width: 80px;
+}
+
+button[type="submit"] {
+    font-size: 13px;
+    font-family: var(--font-mono);
+    padding: 7px 14px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border-strong);
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background 0.1s, color 0.1s, border-color 0.1s;
+}
+
+button[type="submit"]:hover {
+    background: var(--blue-bg);
+    color: var(--blue);
+    border-color: var(--blue);
+}
+
+button[type="submit"]:active {
+    transform: scale(0.98);
+}
+
+body > div {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    margin-bottom: 4px;
+}
+
+pre {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    margin-top: 1rem;
+    counter-reset: turn;
+}
+
+pre:empty {
+    display: none;
+}
+.result-atrb {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-top: 1rem;
+    margin-right: 10px;
+}
+
+.result-atrb h2 {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.duration {
+    font-size: 22px;
+    font-weight: 500;
+    font-family: var(--font-mono);
+    color: var(--green);
+}
+
+.turns {
+    font-size: 22px;
+    font-weight: 500;
+    font-family: var(--font-mono);
+    color: var(--blue);
+}
+#graphContainer {
+    margin-top: 1.5rem;
+    border-radius: 12px;
+    border: 0.5px solid var(--border);
+    background: var(--surface);
+    display: block;
+    max-width: 100%;
+}
