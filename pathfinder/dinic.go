@@ -1,7 +1,9 @@
 package pathfinder
 
 import (
+	"fmt"
 	"pathfinder/models"
+	"time"
 )
 
 type Dinic struct {
@@ -114,7 +116,7 @@ func (d *Dinic) pushFlow(current, end models.FlowNodeID, pushed models.Capacity)
 	return 0
 }
 
-func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) int {
+func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) models.TrainCount {
 
 	total := 0
 
@@ -133,7 +135,7 @@ func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) int {
 		}
 	}
 	d.Max = total
-	return total
+	return models.TrainCount(total)
 }
 
 func BuildDinicNetwork(g models.Graph, start models.StationID, end models.StationID, trains models.TrainCount) *Dinic {
@@ -187,4 +189,19 @@ func inNode(id models.StationID) models.FlowNodeID {
 
 func outNode(id models.StationID) models.FlowNodeID {
 	return models.FlowNodeID(id)*2 + 1
+}
+
+func FindDinicPaths(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, []models.Path, error) {
+	if start == end {
+		return 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
+	}
+	startTime := time.Now()
+	startID, endID := g.StationMap[start], g.StationMap[end]
+	d := BuildDinicNetwork(g, startID, endID, models.TrainCount(trains))
+	maxFlow := d.MaxFlow(d.Source, d.Sink)
+	paths, err := extractUsedPaths(d.Graph, d.Source, d.Sink, maxFlow, 0, models.ExtractRegular)
+	if err != nil {
+		return 0, nil, err
+	}
+	return time.Since(startTime), paths, nil
 }

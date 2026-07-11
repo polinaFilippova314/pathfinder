@@ -9,8 +9,13 @@ import (
 	"net/http"
 	"path/filepath"
 	"pathfinder/graph"
+	"pathfinder/models"
 	"pathfinder/parser"
+	"pathfinder/pathfinder"
+	"pathfinder/scheduler"
+	"strconv"
 	"strings"
+	"time"
 )
 
 func Server(port string) error {
@@ -27,6 +32,7 @@ func Server(port string) error {
 	if err != nil {
 		fmt.Println("Error building networks, something is wrong - ", err)
 	}
+
 	app.Networks = networks
 	app.NetworkMap = netMap
 
@@ -44,34 +50,151 @@ func Server(port string) error {
 }
 
 func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
+	startTime := time.Now()
 	data := PageData{}
+
 	networkStationsBytes, err := json.Marshal(app.NetworkStations)
 	if err != nil {
-		fmt.Println("Error Marshalling the NetworkStations")
+		data.Err = fmt.Sprint(err)
+		renderTemplate(w, http.StatusBadRequest, app.Tmpl, data)
+		return
 	}
+
 	data.NetworkStationsJSON = template.JS(networkStationsBytes)
 	data.Networks = app.Networks
 
-	/* currentNetwork := r.URL.Query().Get("network")
-	startStation := r.URL.Query().Get("start")
-	endStation := r.URL.Query().Get("end")
-	trains, err := strconv.Atoi(r.URL.Query().Get("trains"))
+	err = app.validateURLParams(r)
 	if err != nil {
-		fmt.Println("Bad number for trains, cannot convert")
-	}
-	//build graph for the network in question
-	paths := Pathfinder(graph, startStation, endStation)
-	schedle := Scheduler(paths, trains)
-	//shove the schedule into the html template and show it.
-	*/
+		if r.URL.Path == "" || fmt.Sprint(err) == "no network" {
+			renderTemplate(w, http.StatusOK, app.Tmpl, data)
+			return
+		}
 
-	renderTemplate(w, r, http.StatusOK, app.Tmpl, data)
+		data.Err = fmt.Sprint(err)
+		renderTemplate(w, http.StatusBadRequest, app.Tmpl, data)
+		return
+	}
+
+	_, turnsTaken, result, err := app.serverPathfinder()
+	if err != nil {
+		data.Err = fmt.Sprint(err)
+		renderTemplate(w, http.StatusBadRequest, app.Tmpl, data)
+		return
+	}
+
+	data.Result = result
+	data.Duration = fmt.Sprint(time.Since(startTime))
+	data.Turns = int(turnsTaken)
+
+	renderTemplate(w, http.StatusOK, app.Tmpl, data)
 }
 
-func renderTemplate(w http.ResponseWriter, r *http.Request, status int, tmpl *template.Template, data PageData) {
+func (app *Application) serverPathfinder() (string, models.Time, string, error) {
+	var result string
+	var duration time.Duration
+	var turns models.Time
+	var paths []models.Path
+	var err error
+	var turnSlice []models.Turn
+	var TEGTurns int
+
+	dataSource := "./data/" + app.Cfg.Network + ".txt"
+	rawData, err := parser.ReadData(dataSource)
+	if err != nil {
+		return "", 0, "", err
+	}
+
+	graph, err := graph.Create(rawData, app.Cfg.Start, app.Cfg.End)
+	if err != nil {
+		return "", 0, "", err
+	}
+	app.Cfg.Graph = graph
+
+	switch app.Cfg.Mode {
+	case "teg":
+		duration, turns, paths, err = pathfinder.SolveTimeExpandedGraph(app.Cfg.Graph, app.Cfg.Start, app.Cfg.End, app.Cfg.Trains)
+	case "mcmf":
+		duration, paths, err = pathfinder.FindMinCostMaxFlowPaths(app.Cfg.Graph, app.Cfg.Start, app.Cfg.End, app.Cfg.Trains)
+	case "dinic":
+		duration, paths, err = pathfinder.FindDinicPaths(app.Cfg.Graph, app.Cfg.Start, app.Cfg.End, app.Cfg.Trains)
+	case "polinabfs":
+		bfsEdgeMap := pathfinder.BuildBFSEdges(graph)
+		duration, paths, err = pathfinder.FindAllPath(app.Cfg.Start, app.Cfg.End, app.Cfg.Graph, bfsEdgeMap)
+	}
+	if err != nil {
+		return "", 0, "", err
+	}
+
+	switch app.Cfg.Mode {
+	case "teg":
+		result, TEGTurns = scheduler.TEGScheduler(paths, app.Cfg.Graph)
+		turns = models.Time(TEGTurns)
+	default:
+		turnSlice, err = scheduler.DefaultScheduler(paths, int(app.Cfg.Trains), graph)
+		if err != nil {
+			return "", 0, "", err
+		}
+		turns = models.Time(len(turnSlice))
+
+		result, err = scheduler.Textify(turnSlice)
+		if err != nil {
+			return "", 0, "", err
+		}
+	}
+
+	return fmt.Sprint(duration), turns, result, nil
+}
+
+func (app *Application) validateURLParams(r *http.Request) error {
+
+	network := r.URL.Query().Get("network")
+	if _, exists := app.NetworkMap[network]; !exists {
+		return fmt.Errorf("no network")
+	}
+
+	startStation := r.URL.Query().Get("start")
+	endStation := r.URL.Query().Get("end")
+	startFound := false
+	endFound := false
+	for _, station := range app.NetworkStations[network] {
+		if station == startStation {
+			startFound = true
+		}
+		if station == endStation {
+			endFound = true
+		}
+		if startFound && endFound {
+			break
+		}
+	}
+	if !startFound || !endFound {
+		return fmt.Errorf("Error: start or end station not found [%v][%v]", startStation, endStation)
+	}
+
+	trains, err := strconv.Atoi(r.URL.Query().Get("trains"))
+	if err != nil || trains < 1 || trains > 100_000 {
+		return fmt.Errorf("Bad number for trains [%v]", trains)
+
+	}
+
+	mode := r.URL.Query().Get("mode")
+	if !(mode == "teg" || mode == "mcmf" || mode == "dinic" || mode == "polinabfs") {
+		return fmt.Errorf("Error: Unrecognized mode")
+	}
+
+	app.Cfg.Network = network
+	app.Cfg.Start = startStation
+	app.Cfg.End = endStation
+	app.Cfg.Trains = models.TrainCount(trains)
+	app.Cfg.Mode = mode
+
+	return nil
+}
+
+func renderTemplate(w http.ResponseWriter, status int, tmpl *template.Template, data PageData) {
 	var buf bytes.Buffer
 
-	err := tmpl.ExecuteTemplate(&buf, "index.gohtml", data)
+	err := tmpl.ExecuteTemplate(&buf, "index.html", data)
 	if err != nil {
 		log.Printf("Error: Template execution failed [%v]", err)
 		return
@@ -93,7 +216,7 @@ func (app *Application) routes() *http.ServeMux {
 }
 
 func parseTemplate() (*template.Template, error) {
-	tmpl, err := template.ParseFiles("./web/index.gohtml")
+	tmpl, err := template.ParseFiles("./web/index.html")
 	if err != nil {
 		return tmpl, fmt.Errorf("Error: Could not parse template [%v]", err)
 	}
@@ -105,11 +228,25 @@ type Application struct {
 	Networks        []string
 	NetworkMap      map[string]int
 	NetworkStations map[string][]string
+	Cfg             Config
+}
+
+type Config struct {
+	Start   string
+	End     string
+	Network string
+	Trains  models.TrainCount
+	Mode    string
+	Graph   models.Graph
 }
 
 type PageData struct {
 	Networks            []string
 	NetworkStationsJSON template.JS
+	Result              string
+	Duration            string
+	Turns               int
+	Err                 string
 }
 
 func findNetworks() ([]string, map[string]int, error) {

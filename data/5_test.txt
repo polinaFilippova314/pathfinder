@@ -5,11 +5,11 @@
 
 stations:
 beethoven,1,6
+part,10,0
 verdi,7,1
 albinoni,1,1
 handel,3,14
 mozart,14,9
-part,10,0
 
 connections:
 beethoven-handel

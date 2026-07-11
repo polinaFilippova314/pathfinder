@@ -169,12 +169,12 @@ func TestParseStationsInvalidData(t *testing.T) {
 		{
 			name:    "negative x",
 			rawData: []byte("a,-1,2"),
-			wantErr: "X coordinate is negative",
+			wantErr: "invalid X coordinate",
 		},
 		{
 			name:    "negative y",
 			rawData: []byte("a,1,-2"),
-			wantErr: "Y coordinate is negative",
+			wantErr: "invalid Y coordinate",
 		},
 	}
 

@@ -1,12 +1,15 @@
 package scheduler
 
 import (
+	"fmt"
 	"math"
 	"pathfinder/models"
+	"strconv"
+	"strings"
 )
 
 func Flow(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
-	return defaultScheduler(paths, num, graph)
+	return DefaultScheduler(paths, num, graph)
 }
 
 func MinimumFinishTime(pathLengths []int, trains int) int {
@@ -43,4 +46,21 @@ func MinimumFinishTime(pathLengths []int, trains int) int {
 		}
 	}
 	return floor
+}
+
+func Textify(s []models.Turn) (string, error) {
+	var result strings.Builder
+	if s == nil {
+		return "", fmt.Errorf("Empty turn slice")
+	}
+	for num, turn := range s {
+		result.WriteString(strconv.Itoa(num + 1))
+		result.WriteString(": ")
+		for _, train := range turn.MovingTrains {
+			result.WriteString(train)
+			result.WriteString(" ")
+		}
+		result.WriteString("\n")
+	}
+	return result.String(), nil
 }

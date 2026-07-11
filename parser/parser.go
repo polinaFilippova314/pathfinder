@@ -31,24 +31,24 @@ func ReadData(pathToFile string) ([][]byte, error) {
 
 		line := scanner.Text()
 
-		if strings.Contains(line, "stations:") {
-			readingStations = true
-			readingConnections = false
-			continue
-		}
-
-		if strings.Contains(line, "connections:") {
-			readingConnections = true
-			readingStations = false
-			continue
-		}
-
 		index := strings.IndexByte(line, '#')
 		if index != -1 {
 			line = line[:index]
 		}
 
-		if line == "" || line == "\n" {
+		if strings.TrimSpace(line) == "" || strings.TrimSpace(line) == "\n" {
+			continue
+		}
+
+		if strings.TrimSpace(strings.ToLower(line)) == "stations:" {
+			readingStations = true
+			readingConnections = false
+			continue
+		}
+
+		if strings.TrimSpace(strings.ToLower(line)) == "connections:" {
+			readingConnections = true
+			readingStations = false
 			continue
 		}
 
@@ -88,11 +88,11 @@ func ReadData(pathToFile string) ([][]byte, error) {
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("Error: %v", err)
 	}
-	if len(connectionData) > 5 {
+	if len(connectionData) != 0 && string(connectionData[len(connectionData)-1:]) == "\n" {
 		connectionData = connectionData[:len(connectionData)-1]
 	}
 
-	if len(stationData) > 5 {
+	if len(stationData) != 0 && string(stationData[len(stationData)-1:]) == "\n" {
 		stationData = stationData[:len(stationData)-1]
 	}
 

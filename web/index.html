@@ -16,11 +16,19 @@
         <select name="start" id="start" required>Start Station</select>
         <select name="end" id="end" required>End Station</select>
         <input type="number" name="trains" required>
-        <button type="submit" name="run" id="run" value="true">CHOO CHOO!</button>
+        <button type="submit" name="mode" id="mode" value="teg">TEG</button>
+        <button type="submit" name="mode" id="mode" value="mcmf">MCMF</button>
+        <button type="submit" name="mode" id="mode" value="dinic">Dinic</button>
+        <button type="submit" name="mode" id="mode" value="polinabfs">BFS</button>
         </form>
+        <div>{{.Duration}}</div>
+        <div>{{.Turns}}</div>
+        <pre>{{.Result}}</pre>
+        <pre>{{.Err}}</pre>
+        <canvas id="graphContainer" width="500" height="500"></canvas>
         <script id="network-stations-data" type="application/json">
-           {{.NetworkStationsJSON}}
-         </script>
+            {{.NetworkStationsJSON}}
+        </script>
         <script src="/static/scripts/animation.js"></script>
         <script src="/static/scripts/index.js"></script>
     </body>

@@ -5,6 +5,7 @@
 
 stations:
 jungle,5,16
+desert,9,0
 green_belt,6,1
 village,5,7
 mountain,9,16
@@ -17,7 +18,6 @@ farms,11,10
 downtown,4,4
 metropolis,3,20
 industrial,1,18
-desert,9,0
 
 connections:
 jungle-grasslands

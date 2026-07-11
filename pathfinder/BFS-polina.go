@@ -5,7 +5,7 @@ import (
 	"pathfinder/models"
 )
 
-func defaultBFS(start string, end string, graph models.Graph, usedEdges map[[2]models.StationID]bool, visitedLocal []bool, cameFrom []models.StationID) (models.Path, error) {
+func defaultBFS(start string, end string, graph models.Graph, usedEdges map[[2]models.StationID]bool, visitedLocal []bool, cameFrom []models.StationID, bfsEdgeMap map[models.StationID][]models.StationID) (models.Path, error) {
 	path := models.Path{}
 	var startID models.StationID
 	var endID models.StationID
@@ -27,7 +27,7 @@ outer:
 	for len(queue) != 0 {
 		current := queue[0]
 		queue = queue[1:]
-		for _, v := range graph.ConnectionMap[current] {
+		for _, v := range bfsEdgeMap[current] {
 			if visitedLocal[v] || usedEdges[[2]models.StationID{current, v}] {
 				continue
 			}
@@ -56,4 +56,16 @@ outer:
 	}
 
 	return path, nil
+}
+
+func BuildBFSEdges(g models.Graph) map[models.StationID][]models.StationID {
+	bfsEdgeMap := make(map[models.StationID][]models.StationID)
+	for k, edges := range g.ConnectionMap {
+		bfsEdgeMap[k] = append(bfsEdgeMap[k], edges...)
+		for _, edge := range edges {
+			bfsEdgeMap[edge] = append(bfsEdgeMap[edge], k)
+		}
+	}
+
+	return bfsEdgeMap
 }

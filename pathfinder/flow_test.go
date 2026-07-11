@@ -119,23 +119,24 @@ func TestDinicExtractPathsReturnsUsedStationPaths(t *testing.T) {
 	d := BuildDinicNetwork(g, 0, 2, 1)
 	flow := d.MaxFlow(d.Source, d.Sink)
 
-	paths, lengths, longest, err := extractUsedPaths(d.Graph, d.Source, d.Sink, flow, 0, models.ExtractRegular)
+	paths, err := extractUsedPaths(d.Graph, d.Source, d.Sink, flow, 0, models.ExtractRegular)
 	if err != nil {
 		t.Fatalf("extractUsedPaths() error = %v, want nil", err)
 	}
 
-	wantPaths := []models.Path{{1, 2}}
+	wantPaths := []models.Path{{0, 1, 2}}
 	if !reflect.DeepEqual(paths, wantPaths) {
 		t.Fatalf("paths = %#v, want %#v", paths, wantPaths)
 	}
-	if longest != 2 || !reflect.DeepEqual(lengths, []int{2}) {
-		t.Fatalf("longest, lengths = %d, %#v; want 2, []int{2}", longest, lengths)
+	longest, lengths := parsePaths(paths)
+	if longest != 3 || !reflect.DeepEqual(lengths, []int{3}) {
+		t.Fatalf("longest, lengths = %d, %#v; want 3, []int{3}", longest, lengths)
 	}
 }
 
 func TestDinicExtractPathsErrorsWhenFlowEdgesAreMissing(t *testing.T) {
 	d := NewDinic(2)
-	_, _, _, err := extractUsedPaths(d.Graph, 0, 1, 1, 0, models.ExtractRegular)
+	_, err := extractUsedPaths(d.Graph, 0, 1, 1, 0, models.ExtractRegular)
 	if err == nil {
 		t.Fatal("extractUsedPaths() error = nil, want error")
 	}
@@ -250,29 +251,30 @@ func TestMinCostMaxFlowExtractsUsedStationPaths(t *testing.T) {
 	m := initMinCostMaxFlow(linearFlowGraph(), 0, 2, 1)
 	flow := m.RunFlow(1)
 
-	paths, lengths, longest, err := extractUsedPaths(m.Graph, m.Source, m.Sink, int(flow), 0, models.ExtractRegular)
+	paths, err := extractUsedPaths(m.Graph, m.Source, m.Sink, flow, 0, models.ExtractRegular)
 	if err != nil {
 		t.Fatalf("extractUsedPaths() error = %v, want nil", err)
 	}
 
-	wantPaths := []models.Path{{1, 2}}
+	wantPaths := []models.Path{{0, 1, 2}}
 	if !reflect.DeepEqual(paths, wantPaths) {
 		t.Fatalf("paths = %#v, want %#v", paths, wantPaths)
 	}
-	if longest != 2 || !reflect.DeepEqual(lengths, []int{2}) {
-		t.Fatalf("longest, lengths = %d, %#v; want 2, []int{2}", longest, lengths)
+	longest, lengths := parsePaths(paths)
+	if longest != 3 || !reflect.DeepEqual(lengths, []int{3}) {
+		t.Fatalf("longest, lengths = %d, %#v; want 3, []int{3}", longest, lengths)
 	}
 }
 
 func TestFindMinCostMaxFlowPathsReturnsBestSinglePath(t *testing.T) {
-	paths, longest, lengths, err := FindMinCostMaxFlowPaths(linearFlowGraph(), 0, 2, 1, 1)
+	_, paths, err := FindMinCostMaxFlowPaths(linearFlowGraph(), "a", "c", 1)
 	if err != nil {
 		t.Fatalf("FindMinCostMaxFlowPaths() error = %v, want nil", err)
 	}
 
-	wantPaths := []models.Path{{1, 2}}
-	if !reflect.DeepEqual(paths, wantPaths) || longest != 2 || !reflect.DeepEqual(lengths, []int{2}) {
-		t.Fatalf("paths, longest, lengths = %#v, %d, %#v; want %#v, 2, []int{2}", paths, longest, lengths, wantPaths)
+	wantPaths := []models.Path{{0, 1, 2}}
+	if !reflect.DeepEqual(paths, wantPaths) {
+		t.Fatalf("paths = %#v, want %#v", paths, wantPaths)
 	}
 }
 
@@ -310,7 +312,7 @@ func TestCalculateHorizonUsesCeilingBatchesPlusDistance(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := calculateHorizon(tt.maxFlow, tt.trains, tt.distance)
+			got := calculateHorizon(models.TrainCount(tt.maxFlow), tt.trains, int(tt.distance))
 			if got != tt.want {
 				t.Fatalf("calculateHorizon() = %d, want %d", got, tt.want)
 			}
@@ -356,14 +358,15 @@ func TestCanFinishWithinHorizonChecksEnoughTimeForAllTrains(t *testing.T) {
 }
 
 func TestSolveTimeExpandedGraphFindsMinimumAndExtractsPath(t *testing.T) {
-	minTime, paths, longest, lengths, err := SolveTimeExpandedGraph(linearFlowGraph(), 0, 2, 1, 0, 3)
+	_, minTime, paths, err := SolveTimeExpandedGraph(linearFlowGraph(), "a", "c", 1)
 	if err != nil {
 		t.Fatalf("SolveTimeExpandedGraph() error = %v, want nil", err)
 	}
 
-	wantPaths := []models.Path{{1, 2}}
-	if minTime != 2 || !reflect.DeepEqual(paths, wantPaths) || longest != 2 || !reflect.DeepEqual(lengths, []int{2}) {
-		t.Fatalf("minTime, paths, longest, lengths = %d, %#v, %d, %#v; want 2, %#v, 2, []int{2}", minTime, paths, longest, lengths, wantPaths)
+	wantPaths := []models.Path{{0, 1, 2}}
+	longest, lengths := parsePaths(paths)
+	if minTime != 2 || !reflect.DeepEqual(paths, wantPaths) || longest != 3 || !reflect.DeepEqual(lengths, []int{3}) {
+		t.Fatalf("minTime, paths, longest, lengths = %d, %#v, %d, %#v; want 2, %#v, 3, []int{3}", minTime, paths, longest, lengths, wantPaths)
 	}
 }
 
@@ -376,7 +379,7 @@ func TestExtractTimeExpandedPathsErrorsWhenFlowEdgesAreMissing(t *testing.T) {
 		Max:       1,
 	}
 
-	_, _, _, err := extractUsedPaths(d.Graph, d.Source, d.Sink, 1, d.LayerSize, models.ExtractTEG)
+	_, err := extractUsedPaths(d.Graph, d.Source, d.Sink, 1, d.LayerSize, models.ExtractTEG)
 	if err == nil {
 		t.Fatal("extractUsedPaths() error = nil, want error")
 	}

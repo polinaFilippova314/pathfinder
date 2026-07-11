@@ -115,7 +115,7 @@ func checkStationsExist(startString string, endString string, g models.Graph) (m
 	}
 	end, exists := g.StationMap[endString]
 	if !exists {
-		return 0, 0, fmt.Errorf("Error: End station does not exist - %v", end)
+		return 0, 0, fmt.Errorf("Error: End station does not exist - %v", endString)
 	}
 	return start, end, nil
 }

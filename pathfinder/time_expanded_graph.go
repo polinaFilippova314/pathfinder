@@ -82,19 +82,53 @@ func outTimeExpandedNode(id models.StationID, time models.Time, layerSize models
 func canFinishWithinHorizon(g models.Graph, start, end models.StationID, trains models.TrainCount, horizon models.Time) (bool, *Dinic) {
 	d := buildTimeExpandedGraph(g, start, end, horizon, trains)
 	result := d.MaxFlow(d.Source, d.Sink)
-	return result >= int(trains), d
+	return result >= trains, d
 }
 
-func SolveTimeExpandedGraph(g models.Graph, start, end models.StationID, trains models.TrainCount, min, max models.Time) (models.Time, []models.Path, int, []int, error) {
+func SolveTimeExpandedGraph(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, models.Time, []models.Path, error) {
+	if start == end {
+		return 0, 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
+	}
+
+	if trains > 65535 {
+		return 0, 0, nil, fmt.Errorf("Error: Too many trains, TEG maxes out at 65535. [%v]", trains)
+	}
 
 	startTime := time.Now()
+
+	startID, endID := g.StationMap[start], g.StationMap[end]
+
+	d := BuildDinicNetwork(g, startID, endID, models.TrainCount(trains))
+
+	maxFlow := d.MaxFlow(d.Source, d.Sink)
+
+	if maxFlow == 0 {
+		return 0, 0, nil, fmt.Errorf("No flow found between start and end.")
+	}
+
+	paths, err := extractUsedPaths(d.Graph, d.Source, d.Sink, maxFlow, 0, models.ExtractRegular)
+	if err != nil {
+		return 0, 0, nil, err
+	}
+
+	longest, _ := parsePaths(paths)
+	minPathLength := g.DistanceFromStart[endID]
+	max := models.Time(calculateHorizon(maxFlow, trains, longest))
+	min := models.Time(calculateHorizon(maxFlow, trains, int(minPathLength)))
+
+	costPerTurn := 1500 + 6*len(g.Stations) + 4*len(g.Edges)
+	totalCost := int(max) * costPerTurn
+
+	if totalCost > 5_000_000_0 {
+		return 0, 0, nil, fmt.Errorf("Too expensive, TEG will take forever!")
+	}
 
 	var best *Dinic
 	var middle models.Time
 
 	for min < max {
 		middle = min + (max-min)/2
-		bigger, _ := canFinishWithinHorizon(g, start, end, trains, middle)
+		bigger, _ := canFinishWithinHorizon(g, startID, endID, trains, middle)
 		if bigger {
 			max = middle
 		} else {
@@ -102,16 +136,14 @@ func SolveTimeExpandedGraph(g models.Graph, start, end models.StationID, trains 
 		}
 	}
 
-	ok, best := canFinishWithinHorizon(g, start, end, trains, min)
+	ok, best := canFinishWithinHorizon(g, startID, endID, trains, min)
 	if !ok {
-		return 0, nil, 0, nil, fmt.Errorf("Something wrong with the final finish check in TEG")
+		return 0, 0, nil, fmt.Errorf("Something wrong with the final finish check in TEG")
 	}
 
-	fmt.Println("time-expanded graph took total: ", time.Since(startTime))
-
-	paths, lengths, longest, err := extractUsedPaths(best.Graph, best.Source, best.Sink, int(trains), best.LayerSize, models.ExtractTEG)
+	paths, err = extractUsedPaths(best.Graph, best.Source, best.Sink, trains, best.LayerSize, models.ExtractTEG)
 	if err != nil {
-		return 0, nil, 0, nil, err
+		return 0, 0, nil, err
 	}
-	return min, paths, longest, lengths, nil
+	return time.Since(startTime), min, paths, nil
 }
