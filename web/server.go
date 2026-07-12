@@ -2,10 +2,12 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"log"
+	"net"
 	"net/http"
 	"path/filepath"
 	"pathfinder/graph"
@@ -18,13 +20,13 @@ import (
 	"time"
 )
 
-func Server(port string) error {
+func Server(port string, ctx context.Context) (*http.Server, error) {
 	app := Application{}
 	mux := app.routes()
 
 	tmpl, err := parseTemplate()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	app.Tmpl = tmpl
 
@@ -42,17 +44,24 @@ func Server(port string) error {
 	}
 	app.NetworkStations = stationMap
 
-	err = http.ListenAndServe(port, mux)
-	if err != nil {
-		return fmt.Errorf("Error: Launching server failed [%v]", err)
+	srv := &http.Server{
+		Addr:    port,
+		Handler: mux,
+		BaseContext: func(_ net.Listener) context.Context {
+			return ctx
+		},
 	}
-	return nil
+
+	return srv, nil
 }
 
 func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 	startTime := time.Now()
 	data := PageData{}
-
+	//testing of graceful shutdown
+	// fmt.Println("request started")
+	// time.Sleep(10 * time.Second)
+	// fmt.Println("request finished")
 	networkStationsBytes, err := json.Marshal(app.NetworkStations)
 	if err != nil {
 		data.Err = fmt.Sprint(err)
