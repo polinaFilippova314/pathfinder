@@ -13,25 +13,42 @@
     <p>Train routing and scheduling</p>
     <main class="container">
         <form>
-            <select name="network" id="network" required>Select Network
-                {{range .Networks}}
-                <option value="{{.}}">{{.}}</option>
-                {{end}}
-            </select>
-            <select name="start" id="start" required>Start Station</select>
-            <select name="end" id="end" required>End Station</select>
+            <div class="select-wrapper">
+                <select name="network" id="network" required>Select Network
+                    {{range .Networks}}
+                    <option value="{{.}}">{{.}}</option>
+                    {{end}}
+                </select>
+            </div>
+            <div class="select-wrapper">
+                <select name="start" id="start" required>Start Station</select>
+            </div>
+            <div class="select-wrapper">
+                <select name="end" id="end" required>End Station</select>
+            </div>
             <input type="number" name="trains" required>
             <button type="submit" name="mode" id="mode" value="teg">TEG</button>
             <button type="submit" name="mode" id="mode" value="mcmf">MCMF</button>
             <button type="submit" name="mode" id="mode" value="dinic">Dinic</button>
             <button type="submit" name="mode" id="mode" value="polinabfs">BFS</button>
+            <label class="toggle-label">
+                <input type="checkbox" name="weighted" id="weighted" value="true">
+                <span class="toggle-switch"></span>
+                <span class="toggle-text">Distance weighted</span>
+            </label>
         </form>
     </main>
     <div class="result-atrb duration"><h2>Time elapsed</h2>{{.Duration}}</div>
     <div class="result-atrb turns"><h2>Total turns</h2>{{.Turns}}</div>
     <pre>{{.Result}}</pre>
     <pre>{{.Err}}</pre>
-    <canvas id="graphContainer" width="500" height="500"></canvas>
+    <canvas id="graphContainer" width="500" height="500">
+        <div class="animation-controls">
+            <button type="button" id="btn-prev">&#8592;</button>
+            <input type="range" id="animation-slider" min="0" value="0" step="1">
+            <button type="button" id="btn-next">&#8594;</button>
+        </div>
+    </canvas>
     <script id="network-stations-data" type="application/json">
             {{.NetworkStationsJSON}}
         </script>

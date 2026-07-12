@@ -41,7 +41,17 @@
         --green-bg: #1a2e0a;
     }
 }
-
+@font-face {
+    font-family: "Nunito";
+    src: url("/static/fonts/NunitoSans.ttf") format("TrueType");
+}
+@font-face {
+    font-family: "Nunito-italic";
+    src: url("/static/fonts/NunitoSans-Italic.ttf") format("TrueType");
+}
+* {
+    font-family: "Nunito";
+}
 body {
     background: var(--bg);
     color: var(--text-primary);
@@ -82,6 +92,7 @@ form {
 }
 
 select, input[type="number"] {
+    position: relative;
     font-size: 14px;
     padding: 7px 15px;
     border-radius: var(--radius);
@@ -91,7 +102,24 @@ select, input[type="number"] {
     outline: none;
     font-family: inherit;
 }
-
+select{
+    appearance: none;
+}
+.select-wrapper{position: relative;}
+.select-wrapper::after{
+    content: "";
+    display: block;
+    position: absolute;
+    top: 10px;
+    right: 5px;
+    width: 15px;
+    height: 11px;
+    background-image: url(../images/arrow.png);
+    background-position: center;
+    background-size: contain;
+    background-repeat: no-repeat;
+    opacity: 0.6;
+}
 select:focus, input[type="number"]:focus {
     border-color: var(--blue);
 }
@@ -186,4 +214,26 @@ pre:empty {
     background: var(--surface);
     display: block;
     max-width: 100%;
+}
+.toggle-label{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+.toggle-label input{
+    appearance: none;
+}
+.toggle-switch{
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    border-radius: 2px;
+    border: 1px solid var(--border-strong);
+}
+.toggle-label input:checked~.toggle-switch{
+    background-image: url(../images/arrow.png);
+    background-position: center;
+    background-size: 68%;
+    background-repeat: no-repeat;
 }
