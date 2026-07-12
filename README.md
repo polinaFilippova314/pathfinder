@@ -1,15 +1,104 @@
-# pathfinder
-A path-finding algorithm, to find the most efficient paths to move trains from one destination to another.
+# stations-pathfinder
 
+A command-line train routing system that finds the most efficient paths to move trains between stations, built in Go.
 
-BFS n times to get some preliminary results
-Dijkstra for adding weights
-dinic for finding proper maxflow
-repeated min-cost max-flow from 1...max paths to find the set of paths
-dispatcher to decide which paths to use how many times and when
+## Overview
 
+The program reads a network map of train stations and connections, then calculates the optimal schedule to move a given number of trains from a start station to an end station in the minimum number of turns.
 
-time expanded graph for actual optimal solution
-decider to decide when to do time-expanded graph and when to do min-cost max-flow
+It supports multiple pathfinding algorithms and includes an optional web visualizer with animated graph display.
 
-output formatting
+## Installation
+
+```bash
+git clone https://github.com/polinaFilippova314/pathfinder.git
+cd pathfinder
+
+```
+
+## Usage
+
+### CLI mode
+
+```bash
+go run . [path to network map] [start station] [end station] [number of trains]
+```
+
+Example:
+
+```bash
+go run . data/network.txt waterloo st_pancras 4
+```
+
+Output:
+
+```
+T1-victoria T2-euston
+T1-st_pancras T2-st_pancras T3-victoria T4-euston
+T3-st_pancras T4-st_pancras
+```
+
+### Flags
+
+| Flag | Alias | Description |
+|------|-------|-------------|
+| `--web` | `-w`, `--server` | Launch web visualizer |
+| `--optimised` | `-o` | Use distance-weighted routing via coordinates |
+
+### Web visualizer
+
+```bash
+go run . --web
+```
+
+Opens at `http://localhost:8080`. Select a network map, start and end stations, number of trains, and a pathfinding algorithm. The visualizer animates train movements on the graph.
+
+## Network map format
+
+```
+stations:
+waterloo,3,1
+victoria,6,7
+euston,11,23
+st_pancras,5,15
+
+connections:
+waterloo-victoria
+waterloo-euston
+euston-st_pancras
+victoria-st_pancras
+```
+
+- Station names: lowercase letters, numbers, and underscores only
+- Coordinates are positive integers (used for distance-weighted routing)
+- Connections are bidirectional
+- Comments start with `#`
+- Blank lines and extra whitespace are ignored
+
+## Pathfinding algorithms
+
+| Mode | Algorithm | Description |
+|------|-----------|-------------|
+| `bfs` | BFS | Node-disjoint paths via repeated BFS with shared edge tracking |
+| `dinic` | Dinic | Max-flow using Dinic's algorithm with node-splitting |
+| `mcmf` | Min-Cost Max-Flow | Optimal flow with cost minimization |
+| `teg` | Time-Expanded Graph | Models time as a dimension for optimal scheduling |
+
+## Error handling
+
+The program reports errors to stderr and exits gracefully for:
+
+- Invalid number of arguments
+- Missing or non-existent stations
+- Start and end station are the same
+- No path between stations
+- Duplicate stations or connections
+- Invalid station names or coordinates
+- Invalid number of trains
+
+## Bonus features
+
+- **Web visualizer** — animated graph with train movements, launched with `--web`
+- **Distance-weighted routing** — uses station coordinates as edge weights, launched with `--optimised`
+- **Multiple algorithms** — benchmark and compare BFS, Dinic, MCMF, and TEG approaches
+- **Graceful shutdown** — web server waits for in-flight requests before exiting on SIGTERM
