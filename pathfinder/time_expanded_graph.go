@@ -119,7 +119,7 @@ func SolveTimeExpandedGraph(g models.Graph, start, end string, trains models.Tra
 	costPerTurn := 1500 + 6*len(g.Stations) + 4*len(g.Edges)
 	totalCost := int(max) * costPerTurn
 
-	if totalCost > 5_000_000_0 {
+	if totalCost > 5_000_000 {
 		return 0, 0, nil, fmt.Errorf("Too expensive, TEG will take forever!")
 	}
 

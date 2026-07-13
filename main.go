@@ -71,7 +71,7 @@ func main() {
 _|________|_[_________]_[________]_|__|________)<
   oo    oo 'oo      oo ' oo    oo 'oo 0000---oo\_
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~`)
-		fmt.Printf("\nServer Started at [localhost:%v]\n", port)
+		fmt.Printf("\nServer Started at [localhost%v]\n", port)
 		err = web.Server(port)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
