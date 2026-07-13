@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html/template"
 	"log"
+	"math"
 	"net/http"
 	"path/filepath"
 	"pathfinder/graph"
@@ -87,6 +88,69 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 	data.Turns = int(turnsTaken)
 
 	renderTemplate(w, http.StatusOK, app.Tmpl, data)
+}
+
+func (app *Application) formatGraphForOutput() ([]uint16, []uint16) {
+	var stationCoordinates, edgeIndices []uint16
+	// hardcodded two station coordinates an edge between them, for testing.
+	stationCoordinates = append(stationCoordinates, 0, 0, 10, 10)
+	edgeIndices = append(edgeIndices, 0,1)
+
+	return stationCoordinates, edgeIndices
+}
+
+func (app *Application) findGraphSize(stations []uint16) (Scaling, GraphSize) {
+	var maxX, maxY uint16
+	var minX, minY uint16 = math.MaxUint16, math.MaxUint16
+	for _, c := range stations {
+		if c%2 == 0 {
+			if c > maxX {
+				maxX = c
+			}
+			if c < minX {
+				minX = c
+			}
+		}
+		if c%2 == 1 {
+			if c > maxY {
+				maxY = c
+			}
+			if c < minY {
+				minY = c
+			}
+		}
+	}
+
+	defaultX := (minX + maxX) / 2
+	defaultY := (minY + maxY) / 2
+
+	zoom := float32(1)
+	padding := float32(1)
+
+	scaling := Scaling{
+		DefaultX: defaultX,
+		DefaultY: defaultY,
+		Zoom:     zoom,
+		Padding:  padding,
+	}
+	graphSize := GraphSize{
+		MinX: minX,
+		MinY: minY,
+		MaxX: maxX,
+		MaxY: maxY,
+	}
+	return scaling, graphSize
+}
+
+type Scaling struct {
+	Zoom     float32
+	Padding  float32
+	DefaultX uint16
+	DefaultY uint16
+}
+
+type GraphSize struct {
+	MinX, MinY, MaxX, MaxY uint16
 }
 
 func (app *Application) serverPathfinder() (string, models.Time, string, error) {
