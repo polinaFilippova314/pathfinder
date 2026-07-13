@@ -59,9 +59,9 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 	startTime := time.Now()
 	data := PageData{}
 	//testing of graceful shutdown
-	// fmt.Println("request started")
-	// time.Sleep(10 * time.Second)
-	// fmt.Println("request finished")
+	/* fmt.Println("request started")
+	time.Sleep(10 * time.Second)
+	fmt.Println("request finished") */
 	networkStationsBytes, err := json.Marshal(app.NetworkStations)
 	if err != nil {
 		data.Err = fmt.Sprint(err)
