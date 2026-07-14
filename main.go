@@ -40,7 +40,7 @@ func main() {
 			return
 		}
 
-		paths, err := pathfinder.Find(args.StartStation, args.EndStation, network)
+		_, paths, err := pathfinder.FindMinCostMaxFlowPaths(network, args.StartStation, args.EndStation, trains)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
 			return
