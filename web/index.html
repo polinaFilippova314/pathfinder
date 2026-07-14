@@ -41,7 +41,7 @@
         </form>
     </main>
     <div class="result-atrb duration"><h2>Time elapsed</h2>{{.Duration}}</div>
-    <div class="result-atrb turns"><h2>Total turns</h2>{{.Turns}}</div>
+    <div class="result-atrb turns" data-turn-count="{{.Turns}}"><h2>Total turns</h2>{{.Turns}}</div>
     <pre>{{.Result}}</pre>
     <pre>{{.Err}}</pre>
     <button type="button" id="loadGraph" name="loadGraph">Load Graph</button>
@@ -52,6 +52,7 @@
         <button type="button" id="btn-prev">&#8592;</button>
         <input type="range" id="animation-slider" min="0" value="0" step="1">
         <button type="button" id="btn-next">&#8594;</button>
+        <output id="turn-display">Turn 0 / 0</output>
     </div>
     <script id="network-stations-data" type="application/json">
             {{.NetworkStationsJSON}}

@@ -63,7 +63,7 @@ func ReadData(pathToFile string) ([][]byte, error) {
 				return nil, fmt.Errorf("Error: Too many stations [%v]", stationCount)
 			}
 			stationBytes += len(line)
-			if stationBytes > 10_000_000 {
+			if stationBytes > 100_000_000 {
 				return nil, fmt.Errorf("Error: Too large combined size of stations [%v]", stationBytes)
 			}
 		}
@@ -75,11 +75,11 @@ func ReadData(pathToFile string) ([][]byte, error) {
 			connectionData = append(connectionData, []byte(line)...)
 			connectionData = append(connectionData, '\n')
 			connectionCount++
-			if connectionCount > 1_000_000 {
-				return nil, fmt.Errorf("Error: More than 1 million connections, aborting to avoid crashing due to low memory.")
+			if connectionCount > 1_500_000 {
+				return nil, fmt.Errorf("Error: More than 1.5 million connections, aborting to avoid crashing due to low memory.")
 			}
 			connectionBytes += len(line)
-			if connectionBytes > 20_000_000 {
+			if connectionBytes > 200_000_000 {
 				return nil, fmt.Errorf("Error: Too large combined size of connections [%v]", connectionBytes)
 			}
 		}

@@ -7,6 +7,11 @@ if (!gl) {
 
 const loadGraphButton = document.getElementById("loadGraph");
 const playbackButton = document.getElementById("playback");
+const animationSlider = document.getElementById("animation-slider");
+const previousTurnButton = document.getElementById("btn-prev");
+const nextTurnButton = document.getElementById("btn-next");
+const turnDisplay = document.getElementById("turn-display");
+const turnsElement = document.querySelector(".turns");
 
 let graphLoaded = false;
 let graphLoading = false;
@@ -14,6 +19,11 @@ let graphResources = null;
 let graphAbortController = null;
 let currentTurn = 0;
 let turnCount = 0;
+let animationTurns = [];
+let animationFrame = null;
+
+turnCount = Number(turnsElement.dataset.turnCount) || 0;
+animationSlider.max = turnCount;
 
 gl.viewport(0, 0, canvas.width, canvas.height);
 gl.clearColor(0.05, 0.05, 0.08, 1.0);
@@ -21,7 +31,7 @@ gl.clear(gl.COLOR_BUFFER_BIT);
 
 const vertexShaderSource = `#version 300 es
   precision highp float;
-  layout(location = 0) in uvec3 rawPosition;
+  layout(location = 0) in vec3 rawPosition;
 
   uniform vec2 coordinateMin;
   uniform vec2 coordinateMax;
@@ -35,12 +45,12 @@ const vertexShaderSource = `#version 300 es
 
   void main() {
    gl_PointSize = 12.0;
-    vec2 xy = (vec2(rawPosition.xy) - coordinateMin) / (coordinateMax-coordinateMin);
+    vec2 xy = ((rawPosition.xy) - coordinateMin) / (coordinateMax-coordinateMin);
     xy = xy * 2.0-1.0;
     xy *= 1.0 - 2.0 * padding;
     float z = 0.0;
     if (layerCount > 1u) {
-    z = float(rawPosition.z) / float(layerCount -1u);
+    z = rawPosition.z / float(layerCount -1u);
     z = z * 2.0 - 1.0;
     z *= timeDepth;
     }
@@ -66,6 +76,20 @@ const fragmentShaderSource = `#version 300 es
     outputColor = drawingColor;
   }
   `;
+
+async function fetchAnimationTurns(signal) {
+  const response = await fetch("/api/trains", { signal });
+
+  if (!response.ok) {
+    throw new Error(`train turn request failed: ${response.status}`);
+  }
+  const turns = await response.json();
+
+  if (!Array.isArray(turns)) {
+    throw new Error("Invalid train turn response");
+  }
+  return turns;
+}
 
 const program = gl.createProgram();
 
@@ -174,6 +198,20 @@ function createGraphResources(graph) {
   const vertexArray = gl.createVertexArray();
   const stationBuffer = gl.createBuffer();
   const edgeBuffer = gl.createBuffer();
+  const trainVertexArray = gl.createVertexArray();
+  const trainBuffer = gl.createBuffer();
+
+  gl.bindVertexArray(trainVertexArray);
+  gl.bindBuffer(gl.ARRAY_BUFFER, trainBuffer);
+
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    3 * Float32Array.BYTES_PER_ELEMENT,
+    gl.DYNAMIC_DRAW,
+  );
+
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
 
   gl.bindVertexArray(vertexArray);
 
@@ -182,7 +220,7 @@ function createGraphResources(graph) {
   gl.bufferData(gl.ARRAY_BUFFER, graph.stationCoordinates, gl.STATIC_DRAW);
 
   gl.enableVertexAttribArray(0);
-  gl.vertexAttribIPointer(0, 3, gl.UNSIGNED_SHORT, 0, 0);
+  gl.vertexAttribPointer(0, 3, gl.UNSIGNED_SHORT, false, 0, 0);
 
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, edgeBuffer);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, graph.edgeIndices, gl.STATIC_DRAW);
@@ -191,10 +229,14 @@ function createGraphResources(graph) {
     vertexArray,
     stationBuffer,
     edgeBuffer,
+    trainVertexArray,
+    trainBuffer,
 
     usedEdgeDurations: graph.usedEdgeDurations,
     layerCount: graph.layerCount,
 
+    edgeIndices: graph.edgeIndices,
+    stationCoordinates: graph.stationCoordinates,
     usedStationCount: graph.usedStationCount,
     unusedStationCount: graph.unusedStationCount,
     usedEdgeIndexCount: graph.usedEdgeIndexCount,
@@ -230,7 +272,7 @@ const identityMatrix = new Float32Array([
   1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
 ]);
 
-function drawScene(turn) {
+function drawScene(turn, progress) {
   if (!graphResources) {
     return;
   }
@@ -249,7 +291,7 @@ function drawScene(turn) {
   gl.uniformMatrix4fv(uniforms.projectionMatrix, false, identityMatrix);
 
   drawNetwork(graphResources);
-  drawTrains(graphResources, turn);
+  drawTrains(graphResources, turn, progress);
 }
 
 function drawNetwork(resources) {
@@ -280,13 +322,78 @@ function drawNetwork(resources) {
   gl.drawArrays(gl.POINTS, 0, resources.usedStationCount);
 }
 
-function drawTrains(graphResources, turn) {}
+function drawTrains(resources, turn, progress) {
+  if (resources.usedStationCount === 0) {
+    return;
+  }
+  const animationTurn = animationTurns.find((entry) => entry.turn === turn);
+  const move = animationTurn?.moves?.[0];
+
+  if (!move) {
+    return;
+  }
+
+  progress = Math.max(0, Math.min(progress, 1));
+
+  const edgeOffset = move.edge * 2;
+
+  let sourceIndex = resources.edgeIndices[edgeOffset];
+  let destinationIndex = resources.edgeIndices[edgeOffset + 1];
+
+  if (move.direction === 1) {
+    [sourceIndex, destinationIndex] = [destinationIndex, sourceIndex];
+  }
+
+  const sourceOffset = sourceIndex * 3;
+  const destinationOffset = destinationIndex * 3;
+
+  const source = resources.stationCoordinates.subarray(
+    sourceOffset,
+    sourceOffset + 3,
+  );
+
+  const destination = resources.stationCoordinates.subarray(
+    destinationOffset,
+    destinationOffset + 3,
+  );
+
+  const trainPosition = new Float32Array([
+    source[0] + (destination[0] - source[0]) * progress,
+    source[1] + (destination[1] - source[1]) * progress,
+    0,
+  ]);
+
+  gl.bindVertexArray(resources.trainVertexArray);
+  gl.bindBuffer(gl.ARRAY_BUFFER, resources.trainBuffer);
+
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, trainPosition);
+
+  gl.uniform1i(uniforms.drawingStations, 1);
+  gl.uniform4f(uniforms.drawingColor, 1.0, 0.15, 0.15, 1.0);
+
+  gl.drawArrays(gl.POINTS, 0, 1);
+}
+
 function setTurn(nextTurn) {
-  currentTurn = Math.max(0, Math.min(nextTurn, turnCount));
+  const requestedTurn = Number(nextTurn);
+
+  currentTurn = Math.max(0, Math.min(requestedTurn, turnCount));
   animationSlider.value = currentTurn;
+  turnDisplay.textContent = `Turn ${currentTurn} / ${turnCount}`;
+
   drawScene(currentTurn);
 }
 
+animationSlider.addEventListener("input", () => {
+  setTurn(animationSlider.value);
+});
+
+previousTurnButton.addEventListener("click", () => {
+  setTurn(currentTurn - 1);
+});
+
+nextTurnButton.addEventListener("click", animateNextTurn);
+drawScene(0, 0);
 async function loadGraph() {
   if (graphLoaded || graphLoading) {
     return;
@@ -298,13 +405,18 @@ async function loadGraph() {
   try {
     graphAbortController = new AbortController();
 
-    const graph = await fetchGraph(graphAbortController.signal);
+    const [graph, turns] = await Promise.all([
+      fetchGraph(graphAbortController.signal),
+      fetchAnimationTurns(graphAbortController.signal),
+    ]);
+
+    animationTurns = turns;
     graphResources = createGraphResources(graph);
 
     graphLoaded = true;
-    currentTurn = 0;
 
-    drawScene(currentTurn);
+    setTurnControlsEnabled(true);
+    setTurn(0);
 
     loadGraphButton.textContent = "Graph Loaded";
   } catch (error) {
@@ -330,6 +442,8 @@ function cleanupGraph() {
     gl.deleteBuffer(graphResources.stationBuffer);
     gl.deleteBuffer(graphResources.edgeBuffer);
     gl.deleteVertexArray(graphResources.vertexArray);
+    gl.deleteBuffer(graphResources.trainBuffer);
+    gl.deleteVertexArray(graphResources.trainVertexArray);
     graphResources = null;
   }
   gl.bindVertexArray(null);
@@ -340,6 +454,43 @@ function cleanupGraph() {
   graphLoaded = false;
   graphLoading = false;
 
+  setTurn(0);
+  setTurnControlsEnabled(false);
+
   loadGraphButton.disabled = false;
   loadGraphButton.textContent = "Load Graph";
 }
+
+function animateNextTurn() {
+  if (animationFrame !== null || currentTurn >= turnCount) {
+    return;
+  }
+  const animatedTurn = currentTurn;
+  const nextTurn = currentTurn + 1;
+  const duration = 500;
+  const startedAt = performance.now();
+
+  function frame(now) {
+    const progress = Math.min((now - startedAt) / duration, 1);
+
+    drawScene(animatedTurn, progress);
+    if (progress < 1) {
+      animationFrame = requestAnimationFrame(frame);
+      return;
+    }
+
+    animationFrame = null;
+    currentTurn = nextTurn;
+    animationSlider.value = currentTurn;
+    turnDisplay.textContent = `Turn ${currentTurn} / ${turnCount}`;
+  }
+  animationFrame = requestAnimationFrame(frame);
+}
+
+function setTurnControlsEnabled(enabled) {
+  animationSlider.disabled = !enabled;
+  previousTurnButton.disabled = !enabled;
+  nextTurnButton.disabled = !enabled;
+}
+
+setTurnControlsEnabled(false);
