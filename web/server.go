@@ -143,6 +143,44 @@ func (app *Application) graphHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+type AnimationTurn struct {
+	Turn  uint8           `json:"turn"`
+	Moves []AnimationMove `json:"moves"`
+}
+
+type AnimationMove struct {
+	Edge      uint32 `json:"edge"`
+	Direction uint8  `json:"direction"`
+}
+
+func (app *Application) trainHandler(w http.ResponseWriter, r *http.Request) {
+	turns, err := buildAnimationTurns()
+	if err != nil {
+		log.Printf("%v", err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+
+	if err = json.NewEncoder(w).Encode(turns); err != nil {
+		log.Printf("Encoding animation turns: %v", err)
+		return
+	}
+
+}
+
+func buildAnimationTurns() ([]AnimationTurn, error) {
+	var result []AnimationTurn
+	result = []AnimationTurn{
+		{
+			Turn: 0,
+			Moves: []AnimationMove{
+				{Edge: uint32(0), Direction: uint8(0)},
+			},
+		},
+	}
+	return result, nil
+}
+
 func (app *Application) formatGraphForOutput() ([]uint16, []uint16, []uint16, []uint16, []uint32) {
 	var usedStations, unusedStations, usedEdges, unusedEdges []uint16
 	var usedEdgeCosts []uint32
@@ -358,6 +396,8 @@ func (app *Application) routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", app.mainHandler)
 	mux.HandleFunc("GET /api/graph", app.graphHandler)
+	mux.HandleFunc("GET /api/trains", app.trainHandler)
+
 	fileServer := http.FileServer(http.Dir("./web/static/"))
 	mux.Handle("GET /static/", http.StripPrefix("/static", fileServer))
 

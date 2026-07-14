@@ -10,7 +10,7 @@ import (
 
 type MinCostMaxFlow struct {
 	Graph       [][]models.FlowEdge
-	Distance    []models.Cost // or signed int type
+	Distance    []models.Cost
 	PrevStation []models.FlowNodeID
 	PrevEdge    []models.FlowEdgeIndex
 	Potential   []models.Cost
