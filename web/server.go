@@ -163,7 +163,7 @@ type AnimationMove struct {
 }
 
 func (app *Application) trainHandler(w http.ResponseWriter, r *http.Request) {
-	turns, err := buildAnimationTurns()
+	turns, err := app.buildAnimationTurns()
 	if err != nil {
 		log.Printf("%v", err)
 		return
@@ -177,7 +177,7 @@ func (app *Application) trainHandler(w http.ResponseWriter, r *http.Request) {
 
 }
 
-func buildAnimationTurns() ([]AnimationTurn, error) {
+func (app *Application) buildAnimationTurns() ([]AnimationTurn, error) {
 	var result []AnimationTurn
 	result = []AnimationTurn{
 		{
@@ -193,6 +193,7 @@ func buildAnimationTurns() ([]AnimationTurn, error) {
 func (app *Application) formatGraphForOutput() ([]uint16, []uint16, []uint16, []uint16, []uint32) {
 	var usedStations, unusedStations, usedEdges, unusedEdges []uint16
 	var usedEdgeCosts []uint32
+	var seenStations []bool = make([]bool, len(app.Cfg.Graph.Stations))
 	// hardcodded two station coordinates an edge between them, for testing.
 	// and one station outside that is not used, and edges from that to everything.
 	usedStations = append(usedStations, 0, 0, 0, 10, 10, 0)
@@ -291,7 +292,6 @@ func (app *Application) serverPathfinder() (string, models.Time, string, error) 
 	var paths []models.Path
 	var err error
 	var turnSlice []models.Turn
-	var TEGTurns int
 
 	dataSource := "./data/" + app.Cfg.Network + ".txt"
 	rawData, err := parser.ReadData(dataSource)
@@ -320,21 +320,23 @@ func (app *Application) serverPathfinder() (string, models.Time, string, error) 
 		return "", 0, "", err
 	}
 
-	switch app.Cfg.Mode {
-	case "teg":
-		result, TEGTurns = scheduler.TEGScheduler(paths, app.Cfg.Graph)
-		turns = models.Time(TEGTurns)
-	default:
+	if app.Cfg.Mode == "teg" {
+		turnSlice, err = scheduler.TEGTurns(paths, graph)
+	} else {
 		turnSlice, err = scheduler.DefaultScheduler(paths, int(app.Cfg.Trains), graph)
-		if err != nil {
-			return "", 0, "", err
-		}
-		turns = models.Time(len(turnSlice))
+	}
 
-		result, err = scheduler.Textify(turnSlice)
-		if err != nil {
-			return "", 0, "", err
-		}
+	if err != nil {
+		return "", 0, "", err
+	}
+
+	app.TrainTurns = turnSlice
+
+	turns = models.Time(len(turnSlice))
+
+	result, err = scheduler.Textify(turnSlice)
+	if err != nil {
+		return "", 0, "", err
 	}
 
 	return fmt.Sprint(duration), turns, result, nil
@@ -427,6 +429,7 @@ type Application struct {
 	NetworkMap      map[string]int
 	NetworkStations map[string][]string
 	Cfg             Config
+	TrainTurns      []models.Turn
 }
 
 type Config struct {

@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"pathfinder/models"
 	"slices"
-	"strconv"
-	"strings"
 )
 
 func DefaultScheduler(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
@@ -94,45 +92,57 @@ func distributeIndexes(num int, distributedTrains []int) [][]int {
 	return result
 }
 
-func TEGScheduler(paths []models.Path, g models.Graph) (string, int) {
-	max := 0
+func TEGTurns(paths []models.Path, graph models.Graph) ([]models.Turn, error) {
 	if len(paths) == 0 {
-		return "", 0
+		return nil, fmt.Errorf("Error: No valid paths slice")
 	}
-	if len(paths[0]) == 0 {
-		return "", 0
-	}
+	startStation := paths[0][0]
 
-	startStationID := paths[0][0]
-	var result strings.Builder
+	var longest int
+
 	for _, path := range paths {
-		if len(path) > max {
-			max = len(path)
+		if len(path) > longest {
+			longest = len(path)
 		}
 	}
 
-	slices.Reverse(paths)
+	orderedTrains := orderTEGTrains(paths, longest, startStation)
 
-	for i := range max {
-		if i == 0 {
-			continue
-		}
-		result.WriteString(strconv.Itoa(i))
-		result.WriteString(": ")
-		for j, path := range paths {
-			if i >= len(path) {
+	trainTurns := make([]models.Turn, longest-1)
+	for turn := 0; turn < longest; turn++ {
+		for train := range orderedTrains {
+			if turn >= len(orderedTrains[train]) {
 				continue
 			}
-			if path[i] == startStationID {
+			if orderedTrains[train][turn] == startStation {
 				continue
 			}
-			result.WriteString("T")
-			result.WriteString(strconv.Itoa(j + 1))
-			result.WriteString("-")
-			result.WriteString(g.Stations[path[i]].Name)
-			result.WriteString(" ")
+			trainTurns[turn-1].MovingTrains = append(trainTurns[turn-1].MovingTrains, fmt.Sprintf("T%d-%s", train+1, graph.Stations[orderedTrains[train][turn]].Name))
 		}
-		result.WriteString("\n")
+
 	}
-	return result.String(), max - 1
+	return trainTurns, nil
+}
+
+func orderTEGTrains(paths []models.Path, longest int, startStation models.StationID) []models.Path {
+	var orderedPaths []models.Path
+	assigned := make([]bool, len(paths))
+
+	for pathIndex := 1; pathIndex < longest; pathIndex++ {
+		for originalIndex, path := range paths {
+			if assigned[originalIndex] {
+				continue
+			}
+			if pathIndex >= len(path) {
+				continue
+			}
+			if path[pathIndex] == startStation {
+				continue
+			}
+			orderedPaths = append(orderedPaths, path)
+			assigned[originalIndex] = true
+		}
+	}
+
+	return orderedPaths
 }
