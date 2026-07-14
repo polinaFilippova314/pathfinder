@@ -1,7 +1,7 @@
 # Start: beginning
 # End: terminus
 # Trains: 20
-# Turns:  11
+# Turns: 11
 
 stations:
 beginning,2,1

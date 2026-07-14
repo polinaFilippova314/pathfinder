@@ -249,7 +249,7 @@ func TestFind(t *testing.T) {
 
 func BenchmarkFind(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		Find("1", "4", case3)
+		FindAllPath("1", "4", case3)
 	}
 }
 func generateLargeGraph(size int) models.Graph {
@@ -273,6 +273,6 @@ func generateLargeGraph(size int) models.Graph {
 func BenchmarkFindLarge(b *testing.B) {
 	g := generateLargeGraph(10000)
 	for i := 0; i < b.N; i++ {
-		Find("1", "10000", g)
+		FindAllPath("1", "10000", g)
 	}
 }

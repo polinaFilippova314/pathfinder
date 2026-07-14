@@ -44,7 +44,7 @@ func main() {
 			return
 		}
 
-		paths, err := pathfinder.Find(args.StartStation, args.EndStation, network)
+		paths, err := pathfinder.Find(args.StartStation, args.EndStation, network, args.NumberOfTrains)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
 			return

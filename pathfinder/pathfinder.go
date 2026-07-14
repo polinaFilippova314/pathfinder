@@ -7,9 +7,9 @@ import (
 	"time"
 )
 
-func Find(start string, end string, graph models.Graph) ([]models.Path, error) {
-	bfsEdgeMap := BuildBFSEdges(graph)
-	_, result, err := FindAllPath(start, end, graph, bfsEdgeMap)
+func Find(start string, end string, graph models.Graph, trains int) ([]models.Path, error) {
+	_, result, err := FindMinCostMaxFlowPaths(graph, start, end, models.TrainCount(trains))
+
 	if err != nil {
 		return nil, err
 	}
@@ -19,7 +19,7 @@ func FindAllPath(start string, end string, graph models.Graph, bfsEdgeMap map[mo
 	if start == end {
 		return 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
 	}
-	
+
 	startTime := time.Now()
 	usedEdges := make(map[[2]models.StationID]bool)
 	result := []models.Path{}
