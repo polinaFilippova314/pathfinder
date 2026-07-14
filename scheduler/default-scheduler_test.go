@@ -1,6 +1,7 @@
 package scheduler
 
 import (
+	"fmt"
 	"pathfinder/models"
 	"slices"
 	"testing"
@@ -303,5 +304,70 @@ func TestCalcWeightedLengthsReturnsTotalsAndLegCosts(t *testing.T) {
 	}
 	if len(legCosts) != 1 || !slices.Equal(legCosts[0], []int{3, 2}) {
 		t.Fatalf("legCosts = %v, want [[3 2]]", legCosts)
+	}
+}
+
+func TestTEGTurnsPrint(t *testing.T) {
+	const (
+		bondSquare     models.StationID  = 0
+		spacePort      models.StationID  = 1
+		appleAvenue    models.StationID  = 2
+		orangeJunction models.StationID  = 3
+		trainCount     models.TrainCount = 4
+		expectedTurns                    = 6
+	)
+
+	paths := []models.Path{
+		{bondSquare, appleAvenue, orangeJunction, spacePort},
+		{bondSquare, bondSquare, appleAvenue, orangeJunction, spacePort},
+		{bondSquare, bondSquare, bondSquare, appleAvenue, orangeJunction, spacePort},
+		{bondSquare, bondSquare, bondSquare, bondSquare, appleAvenue, orangeJunction, spacePort},
+	}
+	graph := models.Graph{
+		Stations: []models.Station{
+			{Name: "bond_square", X: 20, Y: 6},
+			{Name: "space_port", X: 1, Y: 11},
+			{Name: "apple_avenue", X: 7, Y: 7},
+			{Name: "orange_junction", X: 6, Y: 1},
+		},
+	}
+	want := []models.Turn{
+		{MovingTrains: []string{"T1-apple_avenue"}},
+		{MovingTrains: []string{"T1-orange_junction", "T2-apple_avenue"}},
+		{MovingTrains: []string{"T1-space_port", "T2-orange_junction", "T3-apple_avenue"}},
+		{MovingTrains: []string{"T2-space_port", "T3-orange_junction", "T4-apple_avenue"}},
+		{MovingTrains: []string{"T3-space_port", "T4-orange_junction"}},
+		{MovingTrains: []string{"T4-space_port"}},
+	}
+
+	if len(paths) != int(trainCount) {
+		t.Fatalf("got %d train paths, want %d", len(paths), trainCount)
+	}
+	if len(want) != expectedTurns {
+		t.Fatalf("test setup has %d expected turns, want %d", len(want), expectedTurns)
+	}
+
+	turns, err := TEGTurns(paths, graph)
+	if err != nil {
+		t.Fatalf("TEGTurns() error = %v", err)
+	}
+
+	fmt.Printf("TEGTurns slice for data/1_test.txt: %#v\n", turns)
+	for turnIndex, turn := range turns {
+		fmt.Printf("turn %d: %v\n", turnIndex+1, turn.MovingTrains)
+	}
+
+	if len(turns) != len(want) {
+		t.Fatalf("got %d turns, want %d", len(turns), len(want))
+	}
+	for turnIndex := range turns {
+		if !slices.Equal(turns[turnIndex].MovingTrains, want[turnIndex].MovingTrains) {
+			t.Errorf(
+				"turn %d: got %v, want %v",
+				turnIndex+1,
+				turns[turnIndex].MovingTrains,
+				want[turnIndex].MovingTrains,
+			)
+		}
 	}
 }
