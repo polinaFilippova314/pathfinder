@@ -85,7 +85,7 @@ func canFinishWithinHorizon(g models.Graph, start, end models.StationID, trains 
 	return result >= trains, d
 }
 
-func SolveTimeExpandedGraph(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, models.Time, []models.Path, error) {
+func SolveTimeExpandedGraph(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, models.Time, []models.TimedPath, error) {
 	if start == end {
 		return 0, 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
 	}
@@ -141,9 +141,9 @@ func SolveTimeExpandedGraph(g models.Graph, start, end string, trains models.Tra
 		return 0, 0, nil, fmt.Errorf("Something wrong with the final finish check in TEG")
 	}
 
-	paths, err = extractUsedPaths(best.Graph, best.Source, best.Sink, trains, best.LayerSize, models.ExtractTEG)
+	timedPaths, err := extractUsedTimedPaths(best.Graph, best.Source, best.Sink, trains, best.LayerSize)
 	if err != nil {
 		return 0, 0, nil, err
 	}
-	return time.Since(startTime), min, paths, nil
+	return time.Since(startTime), min, timedPaths, nil
 }

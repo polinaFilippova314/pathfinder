@@ -14,6 +14,7 @@ const previousTurnButton = document.getElementById("btn-prev");
 const nextTurnButton = document.getElementById("btn-next");
 const turnDisplay = document.getElementById("turn-display");
 const turnsElement = document.querySelector(".turns");
+const toggleUnusedButton = document.getElementById("toggleVisibility")
 
 let graphLoaded = false;
 let graphLoading = false;
@@ -23,6 +24,7 @@ let currentTurn = 0;
 let turnCount = 0;
 let animationTurns = [];
 let animationFrame = null;
+let showUnusedGraph = true;
 
 let graphYaw = 0;
 let graphPitch = 0;
@@ -104,8 +106,12 @@ const fragmentShaderSource = `#version 300 es
 
 function createLayerPlaneVertices(graph) {
   const vertices = [];
+  const layerTimes = new Set();
+  for (let station = 0; station < graph.usedStationCount; station++) {
+    layerTimes.add(graph.stationCoordinates[station * 3 + 2]);
+  }
 
-  for (let z = 0; z < graph.layerCount; z++) {
+  for (const z of [...layerTimes].sort((a, b) => a - b)) {
     vertices.push(
       graph.bMinX,
       graph.bMinY,
@@ -228,6 +234,8 @@ async function fetchGraph(signal) {
   const bMaxX = header.getUint16(28, true);
   const bMaxY = header.getUint16(30, true);
   const layerCount = header.getUint16(32, true);
+  const startVertexCount = header.getUint16(34, true);
+  const endVertexCount = header.getUint16(36, true);
   const usedEdgeCount = usedEdgeIndexCount / 2;
   const usedEdgeSpace = usedEdgeCount * 4;
 
@@ -278,6 +286,8 @@ async function fetchGraph(signal) {
     bMaxY,
 
     layerCount,
+    startVertexCount,
+    endVertexCount,
   };
 }
 
@@ -341,6 +351,8 @@ function createGraphResources(graph) {
     edgeIndices: graph.edgeIndices,
     stationCoordinates: graph.stationCoordinates,
     usedStationCount: graph.usedStationCount,
+    startVertexCount: graph.startVertexCount,
+    endVertexCount: graph.endVertexCount,
     unusedStationCount: graph.unusedStationCount,
     usedEdgeIndexCount: graph.usedEdgeIndexCount,
     unusedEdgeIndexCount: graph.unusedEdgeIndexCount,
@@ -376,14 +388,15 @@ const identityMatrix = new Float32Array([
 ]);
 
 function drawLayerPlanes(resources) {
-  if (resources.layerCount <= 1) {
+  const planeCount = resources.layerPlaneVertexCount / 6;
+  if (planeCount === 0) {
     return;
   }
 
   gl.bindVertexArray(resources.layerPlaneVertexArray);
   gl.uniform1i(uniforms.drawingStations, 0);
 
-  const alpha = Math.min(0.07, 0.4 / resources.layerCount);
+  const alpha = Math.min(0.07, 0.4 / planeCount);
 
   gl.uniform4f(uniforms.drawingColor, 0.18, 0.28, 0.42, alpha);
 
@@ -399,7 +412,8 @@ function drawScene(turn, progress) {
   progress = Math.max(0, Math.min(progress, 1));
 
   const modelMatrix = createRotationMatrix(graphPitch, graphYaw, graphZoom);
-  const bounds = graphResources.bigBounds;
+  const bounds = showUnusedGraph ? graphResources.bigBounds : graphResources.smallBounds;
+
 
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.useProgram(program);
@@ -413,37 +427,56 @@ function drawScene(turn, progress) {
   gl.uniformMatrix4fv(uniforms.projectionMatrix, false, identityMatrix);
 
   drawLayerPlanes(graphResources);
-  drawNetwork(graphResources);
+  drawNetwork(graphResources,showUnusedGraph);
   drawTrains(graphResources, turn, progress);
 }
 
-function drawNetwork(resources) {
+function drawNetwork(resources,showUnused) {
   gl.bindVertexArray(resources.vertexArray);
   const bytesPerIndex = Uint16Array.BYTES_PER_ELEMENT;
 
   gl.uniform1i(uniforms.drawingStations, 0);
-  gl.uniform4f(uniforms.drawingColor, 0.3, 0.3, 0.4, 1.0);
 
-  gl.drawElements(
-    gl.LINES,
-    resources.unusedEdgeIndexCount,
-    gl.UNSIGNED_SHORT,
-    resources.usedEdgeIndexCount * bytesPerIndex,
-  );
+  if (showUnused) {
+    gl.uniform4f(uniforms.drawingColor, 0.3, 0.3, 0.4, 1.0);
+
+    gl.drawElements(
+      gl.LINES,
+      resources.unusedEdgeIndexCount,
+      gl.UNSIGNED_SHORT,
+      resources.usedEdgeIndexCount * bytesPerIndex,
+    );
+  }
 
   gl.uniform4f(uniforms.drawingColor, 0.2, 0.6, 1.0, 1.0);
   gl.drawElements(gl.LINES, resources.usedEdgeIndexCount, gl.UNSIGNED_SHORT, 0);
 
   gl.uniform1i(uniforms.drawingStations, 1);
-  gl.uniform4f(uniforms.drawingColor, 0.45, 0.45, 0.5, 1.0);
-  gl.drawArrays(
-    gl.POINTS,
-    resources.usedStationCount,
-    resources.unusedStationCount,
-  );
 
+  if (showUnused) {
+    gl.uniform4f(uniforms.drawingColor, 0.45, 0.45, 0.5, 1.0);
+
+    gl.drawArrays(
+      gl.POINTS,
+      resources.usedStationCount,
+      resources.unusedStationCount,
+    );
+  }
   gl.uniform4f(uniforms.drawingColor, 1.0, 0.75, 0.2, 1.0);
   gl.drawArrays(gl.POINTS, 0, resources.usedStationCount);
+
+  if (resources.startVertexCount > 0) {
+    gl.uniform4f(uniforms.drawingColor, 0.2, 0.6, 1.0, 1.0);
+    gl.drawArrays(gl.POINTS, 0, resources.startVertexCount);
+  }
+  if (resources.endVertexCount > 0) {
+    gl.uniform4f(uniforms.drawingColor, 0.2, 0.85, 0.35, 1.0);
+    gl.drawArrays(
+      gl.POINTS,
+      resources.startVertexCount,
+      resources.endVertexCount,
+    );
+  }
 }
 
 function drawTrains(resources, turn, progress) {
@@ -486,10 +519,16 @@ function drawTrains(resources, turn, progress) {
       destinationOffset + 3,
     );
 
+    const duration = Number(move.duration);
+    const elapsed = Number(move.elapsed) || 0;
+    const moveProgress = Number.isFinite(duration) && duration > 0
+      ? Math.max(0, Math.min((elapsed + progress) / duration, 1))
+      : progress;
+
     const trainPosition = new Float32Array([
-      source[0] + (destination[0] - source[0]) * progress,
-      source[1] + (destination[1] - source[1]) * progress,
-      source[2] + (destination[2] - source[2]) * progress,
+      source[0] + (destination[0] - source[0]) * moveProgress,
+      source[1] + (destination[1] - source[1]) * moveProgress,
+      source[2] + (destination[2] - source[2]) * moveProgress,
     ]);
 
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, trainPosition);
@@ -545,6 +584,12 @@ async function loadGraph() {
     graphResources = createGraphResources(graph);
 
     graphLoaded = true;
+    showUnusedGraph = true;
+    updateUnusedButton();
+
+    toggleUnusedButton.disabled =
+      graphResources.unusedStationCount === 0 &&
+      graphResources.unusedEdgeIndexCount === 0;
 
     setTurnControlsEnabled(true);
     setTurn(0);
@@ -562,6 +607,19 @@ async function loadGraph() {
     graphAbortController = null;
   }
 }
+
+function updateUnusedButton() {
+  toggleUnusedButton.textContent = showUnusedGraph?"Hide Unused":"Show Unused";
+}
+
+toggleUnusedButton.addEventListener("click", () =>{
+  if(!graphResources) {
+    return;
+  }
+  showUnusedGraph = !showUnusedGraph;
+  updateUnusedButton();
+  drawScene(currentTurn,0);
+});
 
 loadGraphButton.addEventListener("click", loadGraph);
 
@@ -588,7 +646,12 @@ function cleanupGraph() {
   graphLoaded = false;
   graphLoading = false;
 
+ showUnusedGraph = true;
+  updateUnusedButton();
+  toggleUnusedButton.disabled = true;
+
   setTurn(0);
+  updateUnusedButton();
   setTurnControlsEnabled(false);
 
   loadGraphButton.disabled = false;
@@ -652,7 +715,7 @@ function startPlayback() {
 
 function stopPlayback() {
   animationPlaying = false;
-  playbackButton.textContet = "Play";
+  playbackButton.textContent = "Play";
   if (animationFrame !== null) {
     cancelAnimationFrame(animationFrame);
     animationFrame = null;

@@ -34,9 +34,9 @@
             <button type="submit" name="mode" id="mode" value="dinic">Dinic</button>
             <button type="submit" name="mode" id="mode" value="polinabfs">BFS</button>
             <label class="toggle-label">
-                <input type="checkbox" name="weighted" id="weighted" value="true">
+                <input type="checkbox" name="coordinates" id="coordinates" value="true" {{if .CoordinateBased}}checked{{end}}>
                 <span class="toggle-switch"></span>
-                <span class="toggle-text">Distance weighted</span>
+                <span class="toggle-text">Normalized / coordinate based</span>
             </label>
         </form>
     </main>
@@ -46,6 +46,7 @@
     <pre>{{.Err}}</pre>
     <button type="button" id="loadGraph" name="loadGraph">Load Graph</button>
     <button type="button" id="playback" name="playback">Play</button>
+    <button type="button" id="toggleVisibility" name="toggleVisibility" disabled>Hide unused</button>
     <canvas id="graphContainer" width="500" height="500">
     </canvas>
     <div class="animation-controls">
