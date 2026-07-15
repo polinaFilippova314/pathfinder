@@ -43,7 +43,6 @@ T3-st_pancras T4-st_pancras
 | Flag | Alias | Description |
 |------|-------|-------------|
 | `--web` | `-w`, `--server` | Launch web visualizer |
-| `--optimised` | `-o` | Use distance-weighted routing via coordinates |
 
 ### Web visualizer
 
@@ -70,8 +69,9 @@ victoria-st_pancras
 ```
 
 - Station names: lowercase letters, numbers, and underscores only
-- Coordinates are positive integers (used for distance-weighted routing)
+- Coordinates are positive integers used by the coordinate-based graph view
 - Connections are bidirectional
+- Every connection has traversal cost 1; coordinates do not affect routing or scheduling
 - Comments start with `#`
 - Blank lines and extra whitespace are ignored
 
@@ -99,6 +99,6 @@ The program reports errors to stderr and exits gracefully for:
 ## Bonus features
 
 - **Web visualizer** — animated graph with train movements, launched with `--web`
-- **Distance-weighted routing** — uses station coordinates as edge weights, launched with `--optimised`
+- **Two graph layouts** — switch between normalized path layers and the map's station coordinates
 - **Multiple algorithms** — benchmark and compare BFS, Dinic, MCMF, and TEG approaches
 - **Graceful shutdown** — web server waits for in-flight requests before exiting on SIGTERM

@@ -1,4 +1,4 @@
-// Used for min-cost max-flow distance weighted pathfinding
+// Used for shortest-path searches inside min-cost max-flow.
 
 package pathfinder
 
