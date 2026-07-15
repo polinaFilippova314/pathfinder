@@ -27,7 +27,7 @@ func main() {
 
 	if err != nil {
 		fmt.Fprint(os.Stderr, err)
-		return
+		os.Exit(1)
 	}
 
 	if !args.Webpage {
@@ -35,31 +35,31 @@ func main() {
 		rawData, err := parser.ReadData(args.PathToFile)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
-			return
+			os.Exit(1)
 		}
 
 		network, err := graph.Create(rawData, args.StartStation, args.EndStation)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
-			return
+			os.Exit(1)
 		}
 
 		paths, err := pathfinder.Find(args.StartStation, args.EndStation, network, args.NumberOfTrains)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
-			return
+			os.Exit(1)
 		}
 
 		schedule, err := scheduler.DefaultScheduler(paths, int(trains), network)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
-			return
+			os.Exit(1)
 		}
 
 		stringthing, err := scheduler.Textify(schedule)
 		if err != nil {
 			fmt.Fprint(os.Stderr, err)
-			return
+			os.Exit(1)
 		}
 
 		fmt.Println("Total Time:", time.Since(startTime))

@@ -1,7 +1,7 @@
 # Start: start
-# End: end
+# End: isolated
 # Trains: 4
-# Turns: 0
+# Error: Error No path between start and end stations start - isolated
 
 stations:
 start,1,1

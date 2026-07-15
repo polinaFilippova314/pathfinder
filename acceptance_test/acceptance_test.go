@@ -1,6 +1,7 @@
 package acceptance_test
 
 import (
+	"bytes"
 	"log"
 	"os"
 	"os/exec"
@@ -45,6 +46,47 @@ func TestAcceptance(t *testing.T) {
 				tt.Errorf("expected <= %d turns but got %d", turns, len(lines))
 			}
 
+		})
+	}
+}
+
+func TestAcceptanceErrors(t *testing.T) {
+	errorCases := []struct {
+		name string
+		args []string
+	}{
+		{"no args", []string{}},
+		{"wrong trains", []string{"../data/1_test.txt", "bond_square", "space_port", "abc"}},
+		{"negative number of trains", []string{"../data/1_test.txt", "bond_square", "space_port", "-10"}},
+		{"too few args", []string{"../data/1_test.txt", "bond_square", "space_port"}},
+		{"too many args", []string{"../data/1_test.txt", "bond_square", "space_port", "4", "as"}},
+		{"same start end", []string{"../data/1_test.txt", "bond_square", "bond_square", "4"}},
+		{"start not exist", []string{"../data/1_test.txt", "nonexistent", "space_port", "4"}},
+		{"end not exist", []string{"../data/1_test.txt", "bond_square", "nonexistent", "4"}},
+		{"end not exist", []string{"../data/error_nopath.txt", "start", "isolated", "4"}},
+		{"negative coordinates", []string{"../data/error_neg_coords.txt", "bond_square", "space_port", "4"}},
+		{"same coordinates", []string{"../data/error_neg_coords.txt", "bond_square", "space_port", "4"}},
+		{"station not exist", []string{"../data/error_statioon_not_exist.txt", "bond_square", "space_port", "4"}},
+		{"names are duplicated", []string{"../data/error_dupl_names.txt", "bond_square", "space_port", "4"}},
+		{"names are invalid", []string{"../data/error_invalid_names.txt", "bond_square", "space_port", "4"}},
+		{"the map does not contain a stations: section", []string{"../data/error_no_station_word.txt", "bond_square", "space_port", "4"}},
+		{"the map does not contain a connections: section", []string{"../data/error_no_connection_word.txt", "bond_square", "space_port", "4"}},
+		{"num of trains > 10 000", []string{"../data/1_test.txt", "bond_square", "space_port", "10001"}},
+	}
+	for _, tc := range errorCases {
+		t.Run(tc.name, func(tt *testing.T) {
+			cmd := exec.Command("../pathfinder_test_binary", tc.args...)
+
+			var stderr bytes.Buffer
+			cmd.Stderr = &stderr
+			tt.Logf("%s", stderr.String())
+			err := cmd.Run()
+			if err == nil {
+				tt.Errorf("expected non-zero exit code but program succeeded")
+			}
+			if !strings.Contains(stderr.String(), "Error:") {
+				tt.Errorf("expected error, but got: %v", stderr.String())
+			}
 		})
 	}
 }
