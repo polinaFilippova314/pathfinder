@@ -13,8 +13,6 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 	for range count {
 		path := models.Path{}
 		current := source
-		length := 0
-
 		for current != sink {
 			found := false
 			switch mode {
@@ -48,7 +46,6 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 					path = append(path, currentStation)
 				case models.TypeMove:
 					path = append(path, nextStation)
-					length += int(edge.Cost)
 				}
 
 				current = edge.To
@@ -59,6 +56,47 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 
 			if !found {
 				return nil, fmt.Errorf("Error: Something wrong when extracting paths - %v", mode)
+			}
+		}
+
+		paths = append(paths, path)
+	}
+
+	return paths, nil
+}
+
+func extractUsedTimedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID, count models.TrainCount, layerSize models.FlowNodeID) ([]models.TimedPath, error) {
+	paths := make([]models.TimedPath, 0, count)
+
+	for range count {
+		path := models.TimedPath{}
+		current := source
+
+		for current != sink {
+			found := false
+
+			for edgeIndex := range graph[current] {
+				edge := &graph[current][edgeIndex]
+				if edge.OriginalCap == 0 || edge.OriginalCap <= edge.Capacity {
+					continue
+				}
+
+				edge.Capacity++
+
+				switch edge.Type {
+				case models.TypeStart, models.TypeWait, models.TypeMove:
+					station, time, _ := decodeTEGNode(edge.To, layerSize)
+					path = append(path, models.TimedStep{Station: station, Time: time})
+				case models.TypeEnd, models.TypeInternal:
+				}
+
+				current = edge.To
+				found = true
+				break
+			}
+
+			if !found {
+				return nil, fmt.Errorf("Error: Something wrong when extracting timed paths")
 			}
 		}
 

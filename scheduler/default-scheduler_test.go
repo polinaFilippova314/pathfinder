@@ -26,7 +26,6 @@ var schedulerCase1 = struct {
 			{Name: "euston"},
 		},
 		[]models.Path{{1, 2, 3}, {1, 4, 3}},
-		nil,
 	),
 }
 
@@ -46,7 +45,7 @@ var schedulerCase2 = struct {
 			{Name: "B"},
 			{Name: "C"},
 		},
-		[]models.Path{{1, 2, 3}}, nil),
+		[]models.Path{{1, 2, 3}}),
 }
 
 // Case 3 — два пути разной длины, 3 поезда
@@ -68,7 +67,7 @@ var schedulerCase3 = struct {
 			{Name: "C"},
 			{Name: "D"},
 		},
-		[]models.Path{{1, 2}, {1, 3, 4, 2}}, nil),
+		[]models.Path{{1, 2}, {1, 3, 4, 2}}),
 }
 
 // Case 4 — один поезд, один путь
@@ -88,7 +87,7 @@ var schedulerCase4 = struct {
 			{Name: "B"},
 			{Name: "C"},
 		},
-		[]models.Path{{1, 2, 3}}, nil),
+		[]models.Path{{1, 2, 3}}),
 }
 
 // Case 5 — много поездов, два коротких пути
@@ -109,7 +108,7 @@ var schedulerCase5 = struct {
 			{Name: "B"},
 			{Name: "C"},
 		},
-		[]models.Path{{1, 2}, {1, 3}}, nil),
+		[]models.Path{{1, 2}, {1, 3}}),
 }
 
 type schedulerTestCase struct {
@@ -120,7 +119,12 @@ type schedulerTestCase struct {
 	expected []models.Turn
 }
 
-func schedulerTestGraph(stations []models.Station, paths []models.Path, costs map[[2]models.StationID]models.Time) models.Graph {
+func schedulerTestGraph(stations []models.Station, paths []models.Path) models.Graph {
+	for stationIndex := range stations {
+		if stations[stationIndex].Capacity == 0 {
+			stations[stationIndex].Capacity = 1
+		}
+	}
 	edges := []models.GraphEdge{}
 	adjacency := make([][]models.GraphEdgeID, len(stations))
 	edgesByPair := make(map[[2]models.StationID]models.GraphEdgeID)
@@ -138,17 +142,12 @@ func schedulerTestGraph(stations []models.Station, paths []models.Path, costs ma
 				continue
 			}
 
-			cost := models.Time(1)
-			if configuredCost, exists := costs[key]; exists {
-				cost = configuredCost
-			}
-
 			edgeID := models.GraphEdgeID(len(edges))
 			edgesByPair[key] = edgeID
 			edges = append(edges, models.GraphEdge{
 				From:     from,
 				To:       to,
-				Cost:     cost,
+				Cost:     1,
 				Capacity: 1,
 			})
 			adjacency[from] = append(adjacency[from], edgeID)
@@ -249,64 +248,6 @@ func TestScheduler(t *testing.T) {
 	}
 }
 
-func TestDefaultSchedulerUsesWeightedEdgeCosts(t *testing.T) {
-	paths := []models.Path{{1, 2, 3}}
-	graph := schedulerTestGraph(
-		[]models.Station{
-			{},
-			{Name: "A"},
-			{Name: "B"},
-			{Name: "C"},
-		},
-		paths,
-		map[[2]models.StationID]models.Time{
-			[2]models.StationID{1, 2}: 3,
-			[2]models.StationID{2, 3}: 2,
-		},
-	)
-
-	got, err := DefaultScheduler(paths, 1, graph)
-	if err != nil {
-		t.Fatalf("DefaultScheduler() error = %v", err)
-	}
-
-	want := []models.Turn{
-		{},
-		{},
-		{MovingTrains: []string{"T1-B"}},
-		{},
-		{MovingTrains: []string{"T1-C"}},
-	}
-	if len(got) != len(want) {
-		t.Fatalf("got %d turns, want %d", len(got), len(want))
-	}
-	for i := range got {
-		if !slices.Equal(got[i].MovingTrains, want[i].MovingTrains) {
-			t.Errorf("turn %d: got %v, want %v", i, got[i].MovingTrains, want[i].MovingTrains)
-		}
-	}
-}
-
-func TestCalcWeightedLengthsReturnsTotalsAndLegCosts(t *testing.T) {
-	paths := []models.Path{{1, 2, 3}}
-	graph := schedulerTestGraph(
-		[]models.Station{{}, {}, {}, {}},
-		paths,
-		map[[2]models.StationID]models.Time{
-			[2]models.StationID{1, 2}: 3,
-			[2]models.StationID{2, 3}: 2,
-		},
-	)
-
-	totals, legCosts := CalcWeightedLengths(paths, graph)
-	if !slices.Equal(totals, []int{5}) {
-		t.Fatalf("totals = %v, want [5]", totals)
-	}
-	if len(legCosts) != 1 || !slices.Equal(legCosts[0], []int{3, 2}) {
-		t.Fatalf("legCosts = %v, want [[3 2]]", legCosts)
-	}
-}
-
 func TestTEGTurnsPrint(t *testing.T) {
 	const (
 		bondSquare     models.StationID  = 0
@@ -317,11 +258,11 @@ func TestTEGTurnsPrint(t *testing.T) {
 		expectedTurns                    = 6
 	)
 
-	paths := []models.Path{
-		{bondSquare, appleAvenue, orangeJunction, spacePort},
-		{bondSquare, bondSquare, appleAvenue, orangeJunction, spacePort},
-		{bondSquare, bondSquare, bondSquare, appleAvenue, orangeJunction, spacePort},
-		{bondSquare, bondSquare, bondSquare, bondSquare, appleAvenue, orangeJunction, spacePort},
+	paths := []models.TimedPath{
+		{{Station: bondSquare, Time: 0}, {Station: appleAvenue, Time: 1}, {Station: orangeJunction, Time: 2}, {Station: spacePort, Time: 3}},
+		{{Station: bondSquare, Time: 0}, {Station: bondSquare, Time: 1}, {Station: appleAvenue, Time: 2}, {Station: orangeJunction, Time: 3}, {Station: spacePort, Time: 4}},
+		{{Station: bondSquare, Time: 0}, {Station: bondSquare, Time: 1}, {Station: bondSquare, Time: 2}, {Station: appleAvenue, Time: 3}, {Station: orangeJunction, Time: 4}, {Station: spacePort, Time: 5}},
+		{{Station: bondSquare, Time: 0}, {Station: bondSquare, Time: 1}, {Station: bondSquare, Time: 2}, {Station: bondSquare, Time: 3}, {Station: appleAvenue, Time: 4}, {Station: orangeJunction, Time: 5}, {Station: spacePort, Time: 6}},
 	}
 	graph := models.Graph{
 		Stations: []models.Station{
@@ -347,7 +288,7 @@ func TestTEGTurnsPrint(t *testing.T) {
 		t.Fatalf("test setup has %d expected turns, want %d", len(want), expectedTurns)
 	}
 
-	turns, err := TEGTurns(paths, graph)
+	turns, err := TEGTurns(paths, expectedTurns, graph)
 	if err != nil {
 		t.Fatalf("TEGTurns() error = %v", err)
 	}
@@ -369,5 +310,60 @@ func TestTEGTurnsPrint(t *testing.T) {
 				want[turnIndex].MovingTrains,
 			)
 		}
+	}
+}
+
+func TestTEGTurnsUsesTimedArrival(t *testing.T) {
+	const (
+		start models.StationID = 0
+		end   models.StationID = 1
+	)
+	paths := []models.TimedPath{{
+		{Station: start, Time: 0},
+		{Station: start, Time: 1},
+		{Station: start, Time: 2},
+		{Station: start, Time: 3},
+		{Station: start, Time: 4},
+		{Station: end, Time: 5},
+	}}
+	graph := models.Graph{Stations: []models.Station{{Name: "start"}, {Name: "end"}}}
+
+	turns, err := TEGTurns(paths, 5, graph)
+	if err != nil {
+		t.Fatalf("TEGTurns() error = %v", err)
+	}
+	if len(turns) != 5 {
+		t.Fatalf("len(turns) = %d, want 5", len(turns))
+	}
+	for turnIndex := 0; turnIndex < 4; turnIndex++ {
+		if len(turns[turnIndex].MovingTrains) != 0 {
+			t.Fatalf("turn %d movements = %v, want none", turnIndex+1, turns[turnIndex].MovingTrains)
+		}
+	}
+	if !slices.Equal(turns[4].MovingTrains, []string{"T1-end"}) {
+		t.Fatalf("turn 5 movements = %v, want [T1-end]", turns[4].MovingTrains)
+	}
+}
+
+func TestTEGTurnsOrdersTrainIDsByDepartureTime(t *testing.T) {
+	const (
+		start models.StationID = 0
+		end   models.StationID = 1
+	)
+	paths := []models.TimedPath{
+		{{Station: start, Time: 0}, {Station: start, Time: 1}, {Station: end, Time: 2}},
+		{{Station: start, Time: 0}, {Station: end, Time: 1}},
+	}
+	graph := models.Graph{Stations: []models.Station{{Name: "start"}, {Name: "end"}}}
+
+	turns, err := TEGTurns(paths, 2, graph)
+	if err != nil {
+		t.Fatalf("TEGTurns() error = %v", err)
+	}
+	if !slices.Equal(turns[0].MovingTrains, []string{"T1-end"}) {
+		t.Fatalf("turn 1 movements = %v, want [T1-end]", turns[0].MovingTrains)
+	}
+	if !slices.Equal(turns[1].MovingTrains, []string{"T2-end"}) {
+		t.Fatalf("turn 2 movements = %v, want [T2-end]", turns[1].MovingTrains)
 	}
 }
