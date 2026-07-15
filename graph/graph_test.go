@@ -68,6 +68,22 @@ func TestCreateValidDataBuildsGraph(t *testing.T) {
 	}
 }
 
+func TestCreateBuildsUnitCostEdges(t *testing.T) {
+	rawData := [][]byte{
+		[]byte("a, 0, 0\nb, 3, 4"),
+		[]byte("a-b"),
+	}
+
+	got, err := Create(rawData, "a", "b")
+	if err != nil {
+		t.Fatalf("Create() error = %v, want nil", err)
+	}
+
+	if cost := got.Edges[0].Cost; cost != 1 {
+		t.Fatalf("edge cost = %d, want 1", cost)
+	}
+}
+
 func TestCreateRejectsWrongRawDataSections(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -346,6 +362,22 @@ func TestParseEdgesBuildsSharedUndirectedAdjacency(t *testing.T) {
 	}
 }
 
+func TestParseEdgesAlwaysUsesUnitCost(t *testing.T) {
+	stations := []models.Station{
+		{Name: "a", X: 0, Y: 0, Capacity: 1},
+		{Name: "b", X: 1, Y: 1, Capacity: 1},
+	}
+	connections := [][]models.StationID{{1}, nil}
+
+	edges, _, err := parseEdges(connections, stations)
+	if err != nil {
+		t.Fatalf("parseEdges() error = %v, want nil", err)
+	}
+	if cost := edges[0].Cost; cost != 1 {
+		t.Fatalf("edge cost = %d, want 1", cost)
+	}
+}
+
 func TestParseEdgesKeepsDisconnectedStations(t *testing.T) {
 	stations := []models.Station{
 		{Name: "a", X: 0, Y: 0, Capacity: 1},
@@ -552,13 +584,6 @@ func TestParseConnectionsRejectsEmptyInput(t *testing.T) {
 		_, _, err := ParseConnections(nil, map[string]models.StationID{"a": 0})
 		return err
 	})
-}
-
-func TestCalcDistanceUsesEuclideanDistance(t *testing.T) {
-	got := calcDistance(0, 0, 3, 4)
-	if got != 5 {
-		t.Fatalf("calcDistance() = %v, want 5", got)
-	}
 }
 
 func TestCheckStationsExistReturnsIDs(t *testing.T) {
