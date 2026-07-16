@@ -236,9 +236,6 @@ async function fetchGraph(signal) {
   const layerCount = header.getUint16(32, true);
   const startVertexCount = header.getUint16(34, true);
   const endVertexCount = header.getUint16(36, true);
-  const usedEdgeCount = usedEdgeIndexCount / 2;
-  const usedEdgeSpace = usedEdgeCount * 4;
-
   const usedStationCount = usedStationValueCount / 3;
   const unusedStationCount = unusedStationValueCount / 3;
 
@@ -246,15 +243,7 @@ async function fetchGraph(signal) {
     usedStationValueCount + unusedStationValueCount;
   const totalEdgeIndexCount = usedEdgeIndexCount + unusedEdgeIndexCount;
 
-  const durationOffset = 40;
-
-  const usedEdgeDurations = new Uint32Array(
-    buffer,
-    durationOffset,
-    usedEdgeCount,
-  );
-
-  const usedStationOffset = 40 + usedEdgeSpace;
+  const usedStationOffset = 38;
 
   const stationCoordinates = new Uint16Array(
     buffer,
@@ -262,14 +251,13 @@ async function fetchGraph(signal) {
     totalStationValueCount,
   );
 
-  const edgeOffset = 40 + totalStationValueCount * 2 + usedEdgeSpace;
+  const edgeOffset = 38 + totalStationValueCount * 2;
 
   const edgeIndices = new Uint16Array(buffer, edgeOffset, totalEdgeIndexCount);
 
   return {
     edgeIndices,
     stationCoordinates,
-    usedEdgeDurations,
 
     usedStationCount,
     unusedStationCount,
@@ -345,7 +333,6 @@ function createGraphResources(graph) {
     layerPlaneBuffer,
     layerPlaneVertexCount: layerPlaneVertices.length / 3,
 
-    usedEdgeDurations: graph.usedEdgeDurations,
     layerCount: graph.layerCount,
 
     edgeIndices: graph.edgeIndices,
@@ -483,8 +470,7 @@ function drawTrains(resources, turn, progress) {
   if (resources.usedStationCount === 0) {
     return;
   }
-  const animationTurn = animationTurns.find((entry) => entry.turn === turn);
-  const moves = animationTurn?.moves;
+  const moves = animationTurns[turn];
   if (!moves || moves.length === 0) {
     return;
   }
