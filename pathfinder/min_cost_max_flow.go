@@ -10,7 +10,7 @@ import (
 
 type MinCostMaxFlow struct {
 	Graph       [][]models.FlowEdge
-	Distance    []models.Cost // or signed int type
+	Distance    []models.Cost
 	PrevStation []models.FlowNodeID
 	PrevEdge    []models.FlowEdgeIndex
 	Potential   []models.Cost
@@ -158,7 +158,7 @@ func FindMinCostMaxFlowPaths(g models.Graph, start, end string, trains models.Tr
 		if err != nil {
 			return 0, nil, err
 		}
-		newLengths, _ := scheduler.CalcWeightedLengths(newPaths, g)
+		newLengths := scheduler.CalcLength(newPaths)
 		finish := scheduler.MinimumFinishTime(newLengths, int(trains))
 		if finish < minTime {
 			minTime = finish

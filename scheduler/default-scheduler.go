@@ -4,8 +4,7 @@ import (
 	"fmt"
 	"pathfinder/models"
 	"slices"
-	"strconv"
-	"strings"
+	"sort"
 )
 
 func DefaultScheduler(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
@@ -13,7 +12,7 @@ func DefaultScheduler(paths []models.Path, num int, graph models.Graph) ([]model
 		return nil, fmt.Errorf("Error: DefaultScheduler recieved empty path slice [%v]", paths)
 	}
 
-	lengthOfPath, legCosts := CalcWeightedLengths(paths, graph)
+	lengthOfPath := CalcLength(paths)
 	turns := MinimumFinishTime(lengthOfPath, num)
 	distributedTrains := distributeTrains(lengthOfPath, num, turns)
 	distributedIndexes := distributeIndexes(num, distributedTrains)
@@ -21,11 +20,8 @@ func DefaultScheduler(paths []models.Path, num int, graph models.Graph) ([]model
 
 	for i, trainIDs := range distributedIndexes {
 		for localId, trainID := range trainIDs {
-			elapsed := 0
-
-			for legIndex, legCost := range legCosts[i] {
-				elapsed += legCost
-				allTrains = append(allTrains, models.Train{ID: trainID, Station: paths[i][legIndex+1], Turn: localId + elapsed - 1})
+			for stationIndex, station := range paths[i][1:] {
+				allTrains = append(allTrains, models.Train{ID: trainID, Station: station, Turn: localId + stationIndex})
 			}
 		}
 	}
@@ -49,25 +45,6 @@ func CalcLength(paths []models.Path) []int {
 	return result
 }
 
-func CalcWeightedLengths(paths []models.Path, g models.Graph) ([]int, [][]int) {
-	totalLengths := make([]int, len(paths))
-	legCosts := make([][]int, len(paths))
-	for i, path := range paths {
-		for j := 1; j < len(path); j++ {
-			from := path[j-1]
-			to := path[j]
-			for _, edgeID := range g.Adjacency[from] {
-				if (g.Edges[edgeID].To == to && g.Edges[edgeID].From == from) || (g.Edges[edgeID].To == from && g.Edges[edgeID].From == to) {
-					totalLengths[i] += int(g.Edges[edgeID].Cost)
-					legCosts[i] = append(legCosts[i], int(g.Edges[edgeID].Cost))
-					break
-				}
-			}
-		}
-	}
-	return totalLengths, legCosts
-}
-
 func distributeTrains(lenOfPath []int, num int, turns int) []int {
 	result := make([]int, len(lenOfPath))
 	for i, v := range lenOfPath {
@@ -80,59 +57,85 @@ func distributeIndexes(num int, distributedTrains []int) [][]int {
 	result := make([][]int, len(distributedTrains))
 	index := 1
 	for index <= num {
-		for i := 0; i < len(distributedTrains); i++ {
-			if distributedTrains[i] > 0 {
-				result[i] = append(result[i], index)
-				distributedTrains[i]--
-				index++
-			} else {
+		for i := 0; i < len(distributedTrains) && index <= num; i++ {
+			if distributedTrains[i] <= 0 {
 				continue
 			}
-
+			result[i] = append(result[i], index)
+			distributedTrains[i]--
+			index++
 		}
 	}
 	return result
 }
 
-func TEGScheduler(paths []models.Path, g models.Graph) (string, int) {
-	max := 0
+func TEGTurns(paths []models.Path, horizon models.Time, graph models.Graph) ([]models.Turn, error) {
 	if len(paths) == 0 {
-		return "", 0
-	}
-	if len(paths[0]) == 0 {
-		return "", 0
+		return nil, fmt.Errorf("Error: No valid paths slice")
 	}
 
-	startStationID := paths[0][0]
-	var result strings.Builder
-	for _, path := range paths {
-		if len(path) > max {
-			max = len(path)
-		}
+	orderedTrains, err := orderTEGTrains(paths)
+	if err != nil {
+		return nil, err
 	}
 
-	slices.Reverse(paths)
+	trainTurns := make([]models.Turn, int(horizon))
+	for trainIndex, path := range orderedTrains {
+		for stepIndex := 1; stepIndex < len(path); stepIndex++ {
+			previous := path[stepIndex-1]
+			current := path[stepIndex]
 
-	for i := range max {
-		if i == 0 {
-			continue
-		}
-		result.WriteString(strconv.Itoa(i))
-		result.WriteString(": ")
-		for j, path := range paths {
-			if i >= len(path) {
+			if current == previous {
 				continue
 			}
-			if path[i] == startStationID {
+			if models.Time(stepIndex) > horizon {
+				return nil, fmt.Errorf("Error: TEG path exceeds horizon")
+			}
+			if int(current) >= len(graph.Stations) {
+				return nil, fmt.Errorf("Error: TEG path contains invalid station")
+			}
+
+			turnIndex := stepIndex - 1
+			move := fmt.Sprintf("T%d-%s", trainIndex+1, graph.Stations[current].Name)
+			trainTurns[turnIndex].MovingTrains = append(trainTurns[turnIndex].MovingTrains, move)
+		}
+	}
+	return trainTurns, nil
+}
+
+func orderTEGTrains(paths []models.Path) ([]models.Path, error) {
+	type timedTrain struct {
+		path      models.Path
+		departure int
+	}
+
+	trains := make([]timedTrain, len(paths))
+	for pathIndex, path := range paths {
+		if len(path) < 2 {
+			return nil, fmt.Errorf("Error: TEG path contains no movement")
+		}
+
+		foundDeparture := false
+		for stepIndex := 1; stepIndex < len(path); stepIndex++ {
+			if path[stepIndex] == path[stepIndex-1] {
 				continue
 			}
-			result.WriteString("T")
-			result.WriteString(strconv.Itoa(j + 1))
-			result.WriteString("-")
-			result.WriteString(g.Stations[path[i]].Name)
-			result.WriteString(" ")
+			trains[pathIndex] = timedTrain{path: path, departure: stepIndex - 1}
+			foundDeparture = true
+			break
 		}
-		result.WriteString("\n")
+		if !foundDeparture {
+			return nil, fmt.Errorf("Error: TEG path contains no movement")
+		}
 	}
-	return result.String(), max - 1
+
+	sort.SliceStable(trains, func(i, j int) bool {
+		return trains[i].departure < trains[j].departure
+	})
+
+	orderedPaths := make([]models.Path, len(trains))
+	for trainIndex, train := range trains {
+		orderedPaths[trainIndex] = train.path
+	}
+	return orderedPaths, nil
 }

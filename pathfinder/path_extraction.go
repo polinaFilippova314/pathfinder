@@ -13,8 +13,6 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 	for range count {
 		path := models.Path{}
 		current := source
-		length := 0
-
 		for current != sink {
 			found := false
 			switch mode {
@@ -48,7 +46,6 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 					path = append(path, currentStation)
 				case models.TypeMove:
 					path = append(path, nextStation)
-					length += int(edge.Cost)
 				}
 
 				current = edge.To

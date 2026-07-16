@@ -346,6 +346,87 @@ func TestTimeExpandedNodeEncodingRoundTrips(t *testing.T) {
 	}
 }
 
+func TestExtractUsedTEGPathsPreservesTimeLayers(t *testing.T) {
+	const (
+		start   models.StationID = 0
+		middle  models.StationID = 1
+		end     models.StationID = 2
+		horizon models.Time      = 5
+	)
+	layerSize := models.FlowNodeID(6)
+	source := models.FlowNodeID(horizon+1) * layerSize
+	sink := source + 1
+
+	type transition struct {
+		fromStation models.StationID
+		fromTime    models.Time
+		toStation   models.StationID
+		toTime      models.Time
+		edgeType    models.EdgeType
+	}
+
+	tests := []struct {
+		name        string
+		transitions []transition
+		want        models.Path
+	}{
+		{
+			name: "cost-1 movement",
+			transitions: []transition{
+				{fromStation: start, fromTime: 0, toStation: end, toTime: 1, edgeType: models.TypeMove},
+			},
+			want: models.Path{start, end},
+		},
+		{
+			name: "start wait",
+			transitions: []transition{
+				{fromStation: start, fromTime: 0, toStation: start, toTime: 1, edgeType: models.TypeWait},
+				{fromStation: start, fromTime: 1, toStation: end, toTime: 2, edgeType: models.TypeMove},
+			},
+			want: models.Path{start, start, end},
+		},
+		{
+			name: "intermediate wait",
+			transitions: []transition{
+				{fromStation: start, fromTime: 0, toStation: middle, toTime: 1, edgeType: models.TypeMove},
+				{fromStation: middle, fromTime: 1, toStation: middle, toTime: 2, edgeType: models.TypeWait},
+				{fromStation: middle, fromTime: 2, toStation: end, toTime: 3, edgeType: models.TypeMove},
+			},
+			want: models.Path{start, middle, middle, end},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := NewDinic(int(sink + 1))
+			startNode := inTimeExpandedNode(start, 0, layerSize)
+			d.AddEdge(source, startNode, 0, 0, 1, models.TypeStart)
+
+			for _, tr := range tt.transitions {
+				from := inTimeExpandedNode(tr.fromStation, tr.fromTime, layerSize)
+				to := inTimeExpandedNode(tr.toStation, tr.toTime, layerSize)
+				d.AddEdge(from, to, models.Cost(tr.toTime-tr.fromTime), 0, 1, tr.edgeType)
+			}
+
+			last := tt.transitions[len(tt.transitions)-1]
+			endNode := inTimeExpandedNode(last.toStation, last.toTime, layerSize)
+			d.AddEdge(endNode, sink, 0, 0, 1, models.TypeEnd)
+
+			if flow := d.MaxFlow(source, sink); flow != 1 {
+				t.Fatalf("MaxFlow() = %d, want 1", flow)
+			}
+			paths, err := extractUsedPaths(d.Graph, source, sink, 1, layerSize, models.ExtractTEG)
+			if err != nil {
+				t.Fatalf("extractUsedPaths() error = %v", err)
+			}
+			want := []models.Path{tt.want}
+			if !reflect.DeepEqual(paths, want) {
+				t.Fatalf("paths = %#v, want %#v", paths, want)
+			}
+		})
+	}
+}
+
 func TestCanFinishWithinHorizonChecksEnoughTimeForAllTrains(t *testing.T) {
 	g := linearFlowGraph()
 
@@ -364,9 +445,8 @@ func TestSolveTimeExpandedGraphFindsMinimumAndExtractsPath(t *testing.T) {
 	}
 
 	wantPaths := []models.Path{{0, 1, 2}}
-	longest, lengths := parsePaths(paths)
-	if minTime != 2 || !reflect.DeepEqual(paths, wantPaths) || longest != 3 || !reflect.DeepEqual(lengths, []int{3}) {
-		t.Fatalf("minTime, paths, longest, lengths = %d, %#v, %d, %#v; want 2, %#v, 3, []int{3}", minTime, paths, longest, lengths, wantPaths)
+	if minTime != 2 || !reflect.DeepEqual(paths, wantPaths) {
+		t.Fatalf("minTime, paths = %d, %#v; want 2, %#v", minTime, paths, wantPaths)
 	}
 }
 
