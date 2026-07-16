@@ -1,11 +1,12 @@
 const canvas = document.getElementById("graphContainer");
 const gl = canvas.getContext("webgl2");
-gl.enable(gl.BLEND);
-gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
 if (!gl) {
   throw new Error("no webGL, better luck next computer.");
 }
+
+gl.enable(gl.BLEND);
+gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
 const loadGraphButton = document.getElementById("loadGraph");
 const playbackButton = document.getElementById("playback");
@@ -251,9 +252,10 @@ async function fetchGraph(signal) {
     totalStationValueCount,
   );
 
-  const edgeOffset = 38 + totalStationValueCount * 2;
-
-  const edgeIndices = new Uint16Array(buffer, edgeOffset, totalEdgeIndexCount);
+  const stationEnd =
+    38 + totalStationValueCount * Uint16Array.BYTES_PER_ELEMENT;
+  const edgeOffset = (stationEnd + 3) & ~3;
+  const edgeIndices = new Uint32Array(buffer, edgeOffset, totalEdgeIndexCount);
 
   return {
     edgeIndices,
@@ -421,7 +423,7 @@ function drawScene(turn, progress) {
 
 function drawNetwork(resources, showUnused) {
   gl.bindVertexArray(resources.vertexArray);
-  const bytesPerIndex = Uint16Array.BYTES_PER_ELEMENT;
+  const bytesPerIndex = Uint32Array.BYTES_PER_ELEMENT;
 
   gl.uniform1i(uniforms.drawingStations, 0);
 
@@ -431,13 +433,13 @@ function drawNetwork(resources, showUnused) {
     gl.drawElements(
       gl.LINES,
       resources.unusedEdgeIndexCount,
-      gl.UNSIGNED_SHORT,
+      gl.UNSIGNED_INT,
       resources.usedEdgeIndexCount * bytesPerIndex,
     );
   }
 
   gl.uniform4f(uniforms.drawingColor, 0.2, 0.6, 1.0, 1.0);
-  gl.drawElements(gl.LINES, resources.usedEdgeIndexCount, gl.UNSIGNED_SHORT, 0);
+  gl.drawElements(gl.LINES, resources.usedEdgeIndexCount, gl.UNSIGNED_INT, 0);
 
   gl.uniform1i(uniforms.drawingStations, 1);
 
@@ -475,7 +477,7 @@ function drawTrains(resources, turn, progress) {
   if (!moves || moves.length === 0) {
     return;
   }
-
+  const positions = new Float32Array(moves.length * 3);
   progress = Number.isFinite(progress) ? progress : 0;
   progress = Math.max(0, Math.min(progress, 1));
 
@@ -485,6 +487,7 @@ function drawTrains(resources, turn, progress) {
   gl.uniform1i(uniforms.drawingStations, 1);
   gl.uniform4f(uniforms.drawingColor, 1.0, 0.15, 0.15, 1.0);
 
+  let index = 0;
   for (const move of moves) {
     const edgeOffset = move.edge * 2;
     let sourceIndex = resources.edgeIndices[edgeOffset];
@@ -506,16 +509,16 @@ function drawTrains(resources, turn, progress) {
       destinationOffset + 3,
     );
 
-    const trainPosition = new Float32Array([
-      source[0] + (destination[0] - source[0]) * progress,
-      source[1] + (destination[1] - source[1]) * progress,
-      source[2] + (destination[2] - source[2]) * progress,
-    ]);
-
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, trainPosition);
-
-    gl.drawArrays(gl.POINTS, 0, 1);
+    positions[index * 3] = source[0] + (destination[0] - source[0]) * progress;
+    positions[index * 3 + 1] =
+      source[1] + (destination[1] - source[1]) * progress;
+    positions[index * 3 + 2] =
+      source[2] + (destination[2] - source[2]) * progress;
+    index++;
   }
+  gl.bufferData(gl.ARRAY_BUFFER, positions, gl.DYNAMIC_DRAW);
+
+  gl.drawArrays(gl.POINTS, 0, moves.length);
 }
 
 function setTurn(nextTurn) {

@@ -35,12 +35,13 @@ func Server(port string, ctx context.Context) (*http.Server, error) {
 
 	networks, err := findNetworks()
 	if err != nil {
-		fmt.Println("Error building networks, something is wrong - ", err)
+		return fmt.Errorf("Error building networks, something is wrong - ", err)
 	}
 
 	stationMap, err := findAllStations()
 	if err != nil {
-		fmt.Println("Error building stations, something is wrong - ", err)
+		return fmt.Errorf("Error building stations, something is wrong - ", err)
+
 	}
 
 	validNetworks := make([]string, 0, len(networks))
@@ -55,7 +56,7 @@ func Server(port string, ctx context.Context) (*http.Server, error) {
 	app.NetworkStations = stationMap
 	networkStationsBytes, err := json.Marshal(app.NetworkStations)
 	if err != nil {
-		fmt.Println("Errr: Failed to marshal network data")
+		return fmt.Errorf("Errr: Failed to marshal network data")
 	}
 	app.NetworkJSON = networkStationsBytes
 	srv := &http.Server{
@@ -110,6 +111,11 @@ func (app *Application) graphHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/octet-stream")
 
+	const headerSize = 38
+
+	stationBytes := (len(usedStations) + len(unusedStations)) * 2
+	paddingSize := (4 - (headerSize+stationBytes)%4) % 4
+
 	values := []any{
 		uint32(len(usedStations)),
 		uint32(len(unusedStations)),
@@ -133,6 +139,14 @@ func (app *Application) graphHandler(w http.ResponseWriter, r *http.Request) {
 	if err := binary.Write(w, binary.LittleEndian, unusedStations); err != nil {
 		return
 	}
+
+	if paddingSize > 0 {
+		padding := make([]byte, paddingSize)
+		if _, err := w.Write(padding); err != nil {
+			return
+		}
+	}
+
 	if err := binary.Write(w, binary.LittleEndian, usedEdges); err != nil {
 		return
 	}
@@ -225,10 +239,10 @@ func (app *Application) buildLayeredLayout(seenStations []bool) LayeredLayout {
 	return layout
 }
 
-func buildLayeredEdges(layout LayeredLayout, localIndex []uint32) []uint16 {
-	edges := make([]uint16, 0, int(layout.LayerCount-1)*len(layout.Transitions)*2)
-	vertexIndex := func(station models.StationID, layer uint32) uint16 {
-		return uint16(localIndex[station]*layout.LayerCount + layer)
+func buildLayeredEdges(layout LayeredLayout, localIndex []uint32) []uint32 {
+	edges := make([]uint32, 0, int(layout.LayerCount-1)*len(layout.Transitions)*2)
+	vertexIndex := func(station models.StationID, layer uint32) uint32 {
+		return uint32(localIndex[station]*layout.LayerCount + layer)
 	}
 	for turn := uint32(0); turn+1 < layout.LayerCount; turn++ {
 		for _, transition := range layout.Transitions {
@@ -436,8 +450,9 @@ func preferredParentLane(station models.StationID, incoming, outgoing [][]models
 	return -1
 }
 
-func (app *Application) formatGraphForOutput() ([]uint16, []uint16, []uint16, []uint16) {
-	var usedStations, unusedStations, usedEdges, unusedEdges []uint16
+func (app *Application) formatGraphForOutput() ([]uint16, []uint16, []uint32, []uint32) {
+	var usedStations, unusedStations []uint16
+	var usedEdges, unusedEdges []uint32
 	seenStations := app.findSeenStations()
 	localIndex := make([]uint32, len(app.Cfg.Graph.Stations))
 	stationIDs := app.endpointStationOrder(seenStations)
@@ -472,11 +487,11 @@ func (app *Application) formatGraphForOutput() ([]uint16, []uint16, []uint16, []
 
 	usedCount := uint32(len(usedStations) / 3)
 
-	vertexIndex := func(id models.StationID) uint16 {
+	vertexIndex := func(id models.StationID) uint32 {
 		if seenStations[id] {
-			return uint16(localIndex[id])
+			return uint32(localIndex[id])
 		}
-		return uint16(usedCount + localIndex[id])
+		return uint32(usedCount + localIndex[id])
 	}
 
 	if app.Cfg.Mode == "teg" {
@@ -526,6 +541,9 @@ func (app *Application) endpointVertexCounts() (uint16, uint16) {
 
 func (app *Application) findSeenStations() []bool {
 	seen := make([]bool, len(app.Cfg.Graph.Stations))
+	if len(seen) == 0 {
+		return nil
+	}
 
 	seen[app.Cfg.Graph.StationMap[app.Cfg.Start]] = true
 
