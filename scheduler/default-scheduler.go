@@ -57,15 +57,13 @@ func distributeIndexes(num int, distributedTrains []int) [][]int {
 	result := make([][]int, len(distributedTrains))
 	index := 1
 	for index <= num {
-		for i := 0; i < len(distributedTrains); i++ {
-			if distributedTrains[i] > 0 {
-				result[i] = append(result[i], index)
-				distributedTrains[i]--
-				index++
-			} else {
+		for i := 0; i < len(distributedTrains) && index <= num; i++ {
+			if distributedTrains[i] <= 0 {
 				continue
 			}
-
+			result[i] = append(result[i], index)
+			distributedTrains[i]--
+			index++
 		}
 	}
 	return result

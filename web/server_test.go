@@ -59,7 +59,7 @@ func TestGraphCoordinatesFollowDisplayMode(t *testing.T) {
 	}
 
 	app.Cfg.CoordinateBased = true
-	used, unused, _, unusedEdges, _ := app.formatGraphForOutput()
+	used, unused, _, unusedEdges := app.formatGraphForOutput()
 	wantOriginal := []uint16{10, 10, 0, 90, 10, 0, 50, 50, 0}
 	if !reflect.DeepEqual(used, wantOriginal) {
 		t.Fatalf("coordinate-based used coordinates = %v, want originals %v", used, wantOriginal)
@@ -75,7 +75,7 @@ func TestGraphCoordinatesFollowDisplayMode(t *testing.T) {
 	}
 
 	app.Cfg.CoordinateBased = false
-	used, unused, _, unusedEdges, _ = app.formatGraphForOutput()
+	used, unused, _, unusedEdges = app.formatGraphForOutput()
 	if reflect.DeepEqual(used, wantOriginal) {
 		t.Fatalf("normalized used coordinates = %v, want normalized layers", used)
 	}
@@ -196,7 +196,7 @@ func TestTEGGraphUsesFixedSizeTimeLayers(t *testing.T) {
 	app.TrainTurns[4].MovingTrains = []string{"T1-middle"}
 	app.TrainTurns[7].MovingTrains = []string{"T1-end"}
 
-	stations, _, edges, _, _ := app.formatGraphForOutput()
+	stations, _, edges, _ := app.formatGraphForOutput()
 	const layerCount = 9
 	if got, want := len(stations)/3, 3*layerCount; got != want {
 		t.Fatalf("layered vertex count = %d, want %d", got, want)
@@ -217,16 +217,23 @@ func TestTEGGraphUsesFixedSizeTimeLayers(t *testing.T) {
 			t.Fatalf("edge vertex %d exceeds vertex count %d", vertexIndex, vertexCount)
 		}
 	}
-	const edgesPerTurn = 7 // two directions per connection plus one wait per station
+	const edgesPerTurn = 5 // two used movements plus one wait per station
 	if got, want := len(edges)/2, (layerCount-1)*edgesPerTurn; got != want {
 		t.Fatalf("layered edge count = %d, want %d", got, want)
+	}
+	layout := app.buildLayeredLayout([]bool{true, true, true})
+	if _, exists := layout.EdgeOffsets[[2]models.StationID{1, 0}]; exists {
+		t.Fatal("layered graph contains unused reverse transition middle -> start")
+	}
+	if _, exists := layout.EdgeOffsets[[2]models.StationID{2, 1}]; exists {
+		t.Fatal("layered graph contains unused reverse transition end -> middle")
 	}
 	if startCount, endCount := app.endpointVertexCounts(); startCount != layerCount || endCount != layerCount {
 		t.Fatalf("endpoint vertex counts = %d, %d; want %d, %d", startCount, endCount, layerCount, layerCount)
 	}
 }
 
-func TestAnimationTurnIndexesDoNotWrapAfterUint8(t *testing.T) {
+func TestAnimationTurnsSupportMoreThanUint8(t *testing.T) {
 	const turnIndex = 256
 
 	app := Application{
@@ -242,7 +249,7 @@ func TestAnimationTurnIndexesDoNotWrapAfterUint8(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		build func([]bool) []AnimationTurn
+		build func([]bool) [][]AnimationMove
 	}{
 		{name: "normal", build: app.buildNormalTurns},
 		{name: "TEG", build: app.buildTEGTurns},
@@ -251,8 +258,8 @@ func TestAnimationTurnIndexesDoNotWrapAfterUint8(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			turns := tt.build([]bool{true})
-			if got := turns[turnIndex].Turn; got != uint32(turnIndex) {
-				t.Fatalf("turn %d encoded as %d", turnIndex, got)
+			if len(turns) <= turnIndex {
+				t.Fatalf("turn count = %d, want more than %d", len(turns), turnIndex)
 			}
 		})
 	}
@@ -278,12 +285,12 @@ func TestBuildTEGTurnsUsesPathLayers(t *testing.T) {
 		t.Fatalf("turn count = %d, want 5", len(got))
 	}
 	for turnIndex := range got {
-		want := []AnimationMove{{Edge: uint32(turnIndex*4 + 2)}}
+		want := []AnimationMove{{Edge: uint32(turnIndex*3 + 1)}}
 		if turnIndex == 4 {
-			want = []AnimationMove{{Edge: 16}}
+			want = []AnimationMove{{Edge: 12}}
 		}
-		if !reflect.DeepEqual(got[turnIndex].Moves, want) {
-			t.Fatalf("turn %d moves = %#v, want %#v", turnIndex, got[turnIndex].Moves, want)
+		if !reflect.DeepEqual(got[turnIndex], want) {
+			t.Fatalf("turn %d moves = %#v, want %#v", turnIndex, got[turnIndex], want)
 		}
 	}
 }
@@ -309,9 +316,9 @@ func TestBuildTEGTurnsAnimatesStartWaits(t *testing.T) {
 
 	got := app.buildTEGTurns([]bool{true, true})
 	for turnIndex := 0; turnIndex < 5; turnIndex++ {
-		wantWait := AnimationMove{Edge: uint32(turnIndex*4 + 2)}
-		if !slices.Contains(got[turnIndex].Moves, wantWait) {
-			t.Fatalf("turn %d moves = %#v, want start wait %#v", turnIndex, got[turnIndex].Moves, wantWait)
+		wantWait := AnimationMove{Edge: uint32(turnIndex*3 + 1)}
+		if !slices.Contains(got[turnIndex], wantWait) {
+			t.Fatalf("turn %d moves = %#v, want start wait %#v", turnIndex, got[turnIndex], wantWait)
 		}
 	}
 }
@@ -336,8 +343,8 @@ func TestBuildNormalTurnsUsesUnitJourney(t *testing.T) {
 	got := app.buildNormalTurns([]bool{true, true})
 	for turnIndex := range got {
 		want := []AnimationMove{{Edge: 0}}
-		if !reflect.DeepEqual(got[turnIndex].Moves, want) {
-			t.Fatalf("turn %d moves = %#v, want %#v", turnIndex, got[turnIndex].Moves, want)
+		if !reflect.DeepEqual(got[turnIndex], want) {
+			t.Fatalf("turn %d moves = %#v, want %#v", turnIndex, got[turnIndex], want)
 		}
 	}
 }
