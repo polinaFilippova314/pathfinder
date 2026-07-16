@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -99,20 +100,47 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 	renderTemplate(w, http.StatusOK, app.Tmpl, data)
 }
 
+func (app *Application) graphHandler(w http.ResponseWriter, r *http.Request) {
+	stations, edges := app.formatGraphForOutput()
+	size := app.findGraphSize(stations)
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+
+	values := []any{
+		uint32(len(stations)),
+		uint32(len(edges)),
+		size.MinX, size.MinY, size.MaxX, size.MaxY,
+		uint16(size.MaxTime) + 1,
+		uint16(0),
+	}
+	for _, value := range values {
+		if err := binary.Write(w, binary.LittleEndian, value); err != nil {
+			return
+		}
+	}
+	if err := binary.Write(w, binary.LittleEndian, stations); err != nil {
+		return
+	}
+	if err := binary.Write(w, binary.LittleEndian, edges); err != nil {
+		return
+	}
+}
+
 func (app *Application) formatGraphForOutput() ([]uint16, []uint16) {
 	var stationCoordinates, edgeIndices []uint16
 	// hardcodded two station coordinates an edge between them, for testing.
-	stationCoordinates = append(stationCoordinates, 0, 0, 10, 10)
+
+	stationCoordinates = append(stationCoordinates, 0, 0, 0, 10, 10, 0)
 	edgeIndices = append(edgeIndices, 0, 1)
 
 	return stationCoordinates, edgeIndices
 }
 
-func (app *Application) findGraphSize(stations []uint16) (Scaling, GraphSize) {
+func (app *Application) findGraphSize(stations []uint16) GraphSize {
 	var maxX, maxY uint16
 	var minX, minY uint16 = math.MaxUint16, math.MaxUint16
-	for _, c := range stations {
-		if c%2 == 0 {
+	for i, c := range stations {
+		if i%3 == 0 {
 			if c > maxX {
 				maxX = c
 			}
@@ -120,7 +148,7 @@ func (app *Application) findGraphSize(stations []uint16) (Scaling, GraphSize) {
 				minX = c
 			}
 		}
-		if c%2 == 1 {
+		if i%3 == 1 {
 			if c > maxY {
 				maxY = c
 			}
@@ -130,36 +158,21 @@ func (app *Application) findGraphSize(stations []uint16) (Scaling, GraphSize) {
 		}
 	}
 
-	defaultX := (minX + maxX) / 2
-	defaultY := (minY + maxY) / 2
+	maxTime := uint8(0)
 
-	zoom := float32(1)
-	padding := float32(1)
-
-	scaling := Scaling{
-		DefaultX: defaultX,
-		DefaultY: defaultY,
-		Zoom:     zoom,
-		Padding:  padding,
-	}
 	graphSize := GraphSize{
-		MinX: minX,
-		MinY: minY,
-		MaxX: maxX,
-		MaxY: maxY,
+		MinX:    minX,
+		MinY:    minY,
+		MaxX:    maxX,
+		MaxY:    maxY,
+		MaxTime: maxTime,
 	}
-	return scaling, graphSize
-}
-
-type Scaling struct {
-	Zoom     float32
-	Padding  float32
-	DefaultX uint16
-	DefaultY uint16
+	return graphSize
 }
 
 type GraphSize struct {
 	MinX, MinY, MaxX, MaxY uint16
+	MaxTime                uint8
 }
 
 func (app *Application) serverPathfinder() (string, models.Time, string, error) {
@@ -282,6 +295,7 @@ func renderTemplate(w http.ResponseWriter, status int, tmpl *template.Template, 
 func (app *Application) routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", app.mainHandler)
+	mux.HandleFunc("GET /api/graph", app.graphHandler)
 	fileServer := http.FileServer(http.Dir("./web/static/"))
 	mux.Handle("GET /static/", http.StripPrefix("/static", fileServer))
 
@@ -320,6 +334,12 @@ type PageData struct {
 	Duration            string
 	Turns               int
 	Err                 string
+}
+
+type GraphData struct {
+	StationLocations []uint16
+	EdgeIndices      []uint16
+	GraphSize        GraphSize
 }
 
 func findNetworks() ([]string, map[string]int, error) {
