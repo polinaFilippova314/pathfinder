@@ -21,13 +21,13 @@ import (
 	"time"
 )
 
-func Server(port string) error {
+func Server(port string, ctx context.Context) (*http.Server, error) {
 	app := Application{}
 	mux := app.routes()
 
 	tmpl, err := parseTemplate()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	app.Tmpl = tmpl
 
@@ -62,8 +62,15 @@ func Server(port string) error {
 	err = http.ListenAndServe(port, mux)
 	if err != nil {
 		return fmt.Errorf("Error: Launching server failed [%v]", err)
+	srv := &http.Server{
+		Addr:    port,
+		Handler: mux,
+		BaseContext: func(_ net.Listener) context.Context {
+			return ctx
+		},
 	}
-	return nil
+
+	return srv, nil
 }
 
 func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
