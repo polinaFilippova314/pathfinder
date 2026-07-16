@@ -853,18 +853,29 @@ func findAllStations() (map[string][]string, error) {
 }
 
 func findNetworkStations(path string) ([]string, error) {
+	seenStations := make(map[string]struct{})
+	seenCoords := make(map[[2]uint16]struct{})
 	var stations []string
 	rawData, err := parser.ReadData(path)
 	if err != nil {
 		return nil, err
 	}
-	wrongStations, err := graph.ParseStations(rawData[0])
+
+	parsedStations, err := graph.ParseStations(rawData[0])
 	if err != nil {
 		return nil, err
 	}
 
-	for _, s := range wrongStations {
+	for _, s := range parsedStations {
+		if _, exists := seenStations[s.Name]; exists {
+			return nil, fmt.Errorf("Duplicate stations")
+		}
+		if _, exists := seenCoords[[2]uint16{s.X, s.Y}]; exists {
+			return nil, fmt.Errorf("Duplicate coordinates")
+		}
 		stations = append(stations, s.Name)
+		seenStations[s.Name] = struct{}{}
+		seenCoords[[2]uint16{s.X, s.Y}] = struct{}{}
 	}
 
 	return stations, nil
