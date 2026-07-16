@@ -101,16 +101,21 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *Application) graphHandler(w http.ResponseWriter, r *http.Request) {
-	stations, edges := app.formatGraphForOutput()
-	size := app.findGraphSize(stations)
+	usedStations, unusedStations, usedEdges, unusedEdges := app.formatGraphForOutput()
+	usedSize, unusedSize, time := app.findGraphSize(usedStations, unusedStations)
 
 	w.Header().Set("Content-Type", "application/octet-stream")
 
 	values := []any{
-		uint32(len(stations)),
-		uint32(len(edges)),
-		size.MinX, size.MinY, size.MaxX, size.MaxY,
-		uint16(size.MaxTime) + 1,
+		uint32(len(usedStations)),
+		uint32(len(unusedStations)),
+		uint32(len(usedEdges)),
+		uint32(len(unusedEdges)),
+		usedSize.MinX, usedSize.MinY, usedSize.MaxX, usedSize.MaxY,
+		unusedSize.MinX, unusedSize.MinY, unusedSize.MaxX, unusedSize.MaxY,
+		uint16(time),
+		uint16(0),
+		uint16(0),
 		uint16(0),
 	}
 	for _, value := range values {
@@ -118,61 +123,106 @@ func (app *Application) graphHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if err := binary.Write(w, binary.LittleEndian, stations); err != nil {
+	if err := binary.Write(w, binary.LittleEndian, usedStations); err != nil {
 		return
 	}
-	if err := binary.Write(w, binary.LittleEndian, edges); err != nil {
+	if err := binary.Write(w, binary.LittleEndian, unusedStations); err != nil {
+		return
+	}
+	if err := binary.Write(w, binary.LittleEndian, usedEdges); err != nil {
+		return
+	}
+	if err := binary.Write(w, binary.LittleEndian, unusedEdges); err != nil {
 		return
 	}
 }
 
-func (app *Application) formatGraphForOutput() ([]uint16, []uint16) {
-	var stationCoordinates, edgeIndices []uint16
+func (app *Application) formatGraphForOutput() ([]uint16, []uint16, []uint16, []uint16) {
+	var usedStations, unusedStations, usedEdges, unusedEdges []uint16
 	// hardcodded two station coordinates an edge between them, for testing.
+	// and one station outside that is not used, and edges from that to everything.
+	usedStations = append(usedStations, 0, 0, 0, 10, 10, 0)
+	unusedStations = append(unusedStations, 4, 7, 0)
+	usedEdges = append(usedEdges, 0, 1)
+	unusedEdges = append(unusedEdges, 0, 2, 2, 1)
 
-	stationCoordinates = append(stationCoordinates, 0, 0, 0, 10, 10, 0)
-	edgeIndices = append(edgeIndices, 0, 1)
-
-	return stationCoordinates, edgeIndices
+	return usedStations, unusedStations, usedEdges, unusedEdges
 }
 
-func (app *Application) findGraphSize(stations []uint16) GraphSize {
-	var maxX, maxY uint16
-	var minX, minY uint16 = math.MaxUint16, math.MaxUint16
-	for i, c := range stations {
+func (app *Application) findGraphSize(used, unused []uint16) (GraphSize, GraphSize, uint8) {
+	var smaxX, smaxY, bmaxX, bmaxY uint16
+	var sminX, sminY, bminX, bminY uint16 = math.MaxUint16, math.MaxUint16, math.MaxUint16, math.MaxUint16
+	for i, c := range used {
 		if i%3 == 0 {
-			if c > maxX {
-				maxX = c
+			if c > smaxX {
+				smaxX = c
 			}
-			if c < minX {
-				minX = c
+			if c < sminX {
+				sminX = c
 			}
 		}
 		if i%3 == 1 {
-			if c > maxY {
-				maxY = c
+			if c > smaxY {
+				smaxY = c
 			}
-			if c < minY {
-				minY = c
+			if c < sminY {
+				sminY = c
 			}
 		}
 	}
 
-	maxTime := uint8(0)
-
-	graphSize := GraphSize{
-		MinX:    minX,
-		MinY:    minY,
-		MaxX:    maxX,
-		MaxY:    maxY,
-		MaxTime: maxTime,
+	smallSize := GraphSize{
+		MinX: sminX,
+		MinY: sminY,
+		MaxX: smaxX,
+		MaxY: smaxY,
 	}
-	return graphSize
+
+	for i, c := range unused {
+		if i%3 == 0 {
+			if c > bmaxX {
+				bmaxX = c
+			}
+			if c < bminX {
+				bminX = c
+			}
+		}
+		if i%3 == 1 {
+			if c > bmaxY {
+				bmaxY = c
+			}
+			if c < bminY {
+				bminY = c
+			}
+		}
+	}
+
+	if sminX < bminX {
+		bminX = sminX
+	}
+	if sminY < bminY {
+		bminY = sminY
+	}
+	if smaxX > bmaxX {
+		bmaxX = smaxX
+	}
+	if smaxY > bmaxY {
+		bmaxY = smaxY
+	}
+
+	bigSize := GraphSize{
+		MinX: bminX,
+		MinY: bminY,
+		MaxX: bmaxX,
+		MaxY: bmaxY,
+	}
+
+	time := uint8(((len(used) + len(unused)) / 3) / len(app.Cfg.Graph.Stations))
+	return smallSize, bigSize, time
 }
 
 type GraphSize struct {
 	MinX, MinY, MaxX, MaxY uint16
-	MaxTime                uint8
 }
 
 func (app *Application) serverPathfinder() (string, models.Time, string, error) {
