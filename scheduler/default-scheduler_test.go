@@ -258,11 +258,11 @@ func TestTEGTurnsPrint(t *testing.T) {
 		expectedTurns                    = 6
 	)
 
-	paths := []models.TimedPath{
-		{{Station: bondSquare, Time: 0}, {Station: appleAvenue, Time: 1}, {Station: orangeJunction, Time: 2}, {Station: spacePort, Time: 3}},
-		{{Station: bondSquare, Time: 0}, {Station: bondSquare, Time: 1}, {Station: appleAvenue, Time: 2}, {Station: orangeJunction, Time: 3}, {Station: spacePort, Time: 4}},
-		{{Station: bondSquare, Time: 0}, {Station: bondSquare, Time: 1}, {Station: bondSquare, Time: 2}, {Station: appleAvenue, Time: 3}, {Station: orangeJunction, Time: 4}, {Station: spacePort, Time: 5}},
-		{{Station: bondSquare, Time: 0}, {Station: bondSquare, Time: 1}, {Station: bondSquare, Time: 2}, {Station: bondSquare, Time: 3}, {Station: appleAvenue, Time: 4}, {Station: orangeJunction, Time: 5}, {Station: spacePort, Time: 6}},
+	paths := []models.Path{
+		{bondSquare, appleAvenue, orangeJunction, spacePort},
+		{bondSquare, bondSquare, appleAvenue, orangeJunction, spacePort},
+		{bondSquare, bondSquare, bondSquare, appleAvenue, orangeJunction, spacePort},
+		{bondSquare, bondSquare, bondSquare, bondSquare, appleAvenue, orangeJunction, spacePort},
 	}
 	graph := models.Graph{
 		Stations: []models.Station{
@@ -313,19 +313,12 @@ func TestTEGTurnsPrint(t *testing.T) {
 	}
 }
 
-func TestTEGTurnsUsesTimedArrival(t *testing.T) {
+func TestTEGTurnsUsesPathLayerAsArrival(t *testing.T) {
 	const (
 		start models.StationID = 0
 		end   models.StationID = 1
 	)
-	paths := []models.TimedPath{{
-		{Station: start, Time: 0},
-		{Station: start, Time: 1},
-		{Station: start, Time: 2},
-		{Station: start, Time: 3},
-		{Station: start, Time: 4},
-		{Station: end, Time: 5},
-	}}
+	paths := []models.Path{{start, start, start, start, start, end}}
 	graph := models.Graph{Stations: []models.Station{{Name: "start"}, {Name: "end"}}}
 
 	turns, err := TEGTurns(paths, 5, graph)
@@ -350,9 +343,9 @@ func TestTEGTurnsOrdersTrainIDsByDepartureTime(t *testing.T) {
 		start models.StationID = 0
 		end   models.StationID = 1
 	)
-	paths := []models.TimedPath{
-		{{Station: start, Time: 0}, {Station: start, Time: 1}, {Station: end, Time: 2}},
-		{{Station: start, Time: 0}, {Station: end, Time: 1}},
+	paths := []models.Path{
+		{start, start, end},
+		{start, end},
 	}
 	graph := models.Graph{Stations: []models.Station{{Name: "start"}, {Name: "end"}}}
 

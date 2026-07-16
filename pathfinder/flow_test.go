@@ -346,7 +346,7 @@ func TestTimeExpandedNodeEncodingRoundTrips(t *testing.T) {
 	}
 }
 
-func TestExtractUsedTimedPathsPreservesTimeLayers(t *testing.T) {
+func TestExtractUsedTEGPathsPreservesTimeLayers(t *testing.T) {
 	const (
 		start   models.StationID = 0
 		middle  models.StationID = 1
@@ -368,21 +368,14 @@ func TestExtractUsedTimedPathsPreservesTimeLayers(t *testing.T) {
 	tests := []struct {
 		name        string
 		transitions []transition
-		want        models.TimedPath
+		want        models.Path
 	}{
 		{
 			name: "cost-1 movement",
 			transitions: []transition{
 				{fromStation: start, fromTime: 0, toStation: end, toTime: 1, edgeType: models.TypeMove},
 			},
-			want: models.TimedPath{{Station: start, Time: 0}, {Station: end, Time: 1}},
-		},
-		{
-			name: "cost-5 movement",
-			transitions: []transition{
-				{fromStation: start, fromTime: 0, toStation: end, toTime: 5, edgeType: models.TypeMove},
-			},
-			want: models.TimedPath{{Station: start, Time: 0}, {Station: end, Time: 5}},
+			want: models.Path{start, end},
 		},
 		{
 			name: "start wait",
@@ -390,7 +383,7 @@ func TestExtractUsedTimedPathsPreservesTimeLayers(t *testing.T) {
 				{fromStation: start, fromTime: 0, toStation: start, toTime: 1, edgeType: models.TypeWait},
 				{fromStation: start, fromTime: 1, toStation: end, toTime: 2, edgeType: models.TypeMove},
 			},
-			want: models.TimedPath{{Station: start, Time: 0}, {Station: start, Time: 1}, {Station: end, Time: 2}},
+			want: models.Path{start, start, end},
 		},
 		{
 			name: "intermediate wait",
@@ -399,7 +392,7 @@ func TestExtractUsedTimedPathsPreservesTimeLayers(t *testing.T) {
 				{fromStation: middle, fromTime: 1, toStation: middle, toTime: 2, edgeType: models.TypeWait},
 				{fromStation: middle, fromTime: 2, toStation: end, toTime: 3, edgeType: models.TypeMove},
 			},
-			want: models.TimedPath{{Station: start, Time: 0}, {Station: middle, Time: 1}, {Station: middle, Time: 2}, {Station: end, Time: 3}},
+			want: models.Path{start, middle, middle, end},
 		},
 	}
 
@@ -422,14 +415,13 @@ func TestExtractUsedTimedPathsPreservesTimeLayers(t *testing.T) {
 			if flow := d.MaxFlow(source, sink); flow != 1 {
 				t.Fatalf("MaxFlow() = %d, want 1", flow)
 			}
-			got, err := extractUsedTimedPaths(d.Graph, source, sink, 1, layerSize)
+			paths, err := extractUsedPaths(d.Graph, source, sink, 1, layerSize, models.ExtractTEG)
 			if err != nil {
-				t.Fatalf("extractUsedTimedPaths() error = %v", err)
+				t.Fatalf("extractUsedPaths() error = %v", err)
 			}
-
-			want := []models.TimedPath{tt.want}
-			if !reflect.DeepEqual(got, want) {
-				t.Fatalf("timed paths = %#v, want %#v", got, want)
+			want := []models.Path{tt.want}
+			if !reflect.DeepEqual(paths, want) {
+				t.Fatalf("paths = %#v, want %#v", paths, want)
 			}
 		})
 	}
@@ -452,11 +444,7 @@ func TestSolveTimeExpandedGraphFindsMinimumAndExtractsPath(t *testing.T) {
 		t.Fatalf("SolveTimeExpandedGraph() error = %v, want nil", err)
 	}
 
-	wantPaths := []models.TimedPath{{
-		{Station: 0, Time: 0},
-		{Station: 1, Time: 1},
-		{Station: 2, Time: 2},
-	}}
+	wantPaths := []models.Path{{0, 1, 2}}
 	if minTime != 2 || !reflect.DeepEqual(paths, wantPaths) {
 		t.Fatalf("minTime, paths = %d, %#v; want 2, %#v", minTime, paths, wantPaths)
 	}

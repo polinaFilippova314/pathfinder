@@ -93,11 +93,11 @@ func TestTEGNormalizedLayoutKeepsThreeRouteLanesForTestTwo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
-	_, horizon, timedPaths, err := pathfinderpkg.SolveTimeExpandedGraph(graph, "jungle", "desert", 10)
+	_, horizon, paths, err := pathfinderpkg.SolveTimeExpandedGraph(graph, "jungle", "desert", 10)
 	if err != nil {
 		t.Fatalf("SolveTimeExpandedGraph() error = %v", err)
 	}
-	turns, err := scheduler.TEGTurns(timedPaths, horizon, graph)
+	turns, err := scheduler.TEGTurns(paths, horizon, graph)
 	if err != nil {
 		t.Fatalf("TEGTurns() error = %v", err)
 	}
@@ -110,13 +110,12 @@ func TestTEGNormalizedLayoutKeepsThreeRouteLanesForTestTwo(t *testing.T) {
 			Graph: graph,
 		},
 		TrainTurns: turns,
-		Paths:      stationPathsFromTimed(timedPaths),
-		TimedPaths: timedPaths,
+		Paths:      paths,
 	}
 	seenStations := app.findSeenStations()
 	startID := graph.StationMap[app.Cfg.Start]
 	endID := graph.StationMap[app.Cfg.End]
-	coordinates := normalizeTEGCoordinates(graph, startID, endID, seenStations, app.Paths)
+	coordinates := normalizeCoordinates(graph, startID, endID, seenStations, app.Paths)
 	yLevels := make(map[uint16]struct{})
 	for stationID, seen := range seenStations {
 		if seen && models.StationID(stationID) != startID && models.StationID(stationID) != endID {
@@ -128,7 +127,7 @@ func TestTEGNormalizedLayoutKeepsThreeRouteLanesForTestTwo(t *testing.T) {
 	}
 }
 
-func TestTEGStationLanesSplitOnlyForDistinctNewBranches(t *testing.T) {
+func TestStationLanesSplitOnlyForDistinctNewBranches(t *testing.T) {
 	tests := []struct {
 		name         string
 		stationCount int
@@ -157,7 +156,7 @@ func TestTEGStationLanesSplitOnlyForDistinctNewBranches(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			lanes, laneCount := tegStationLanes(tt.stationCount, tt.paths, 0, tt.end)
+			lanes, laneCount := stationLanes(tt.stationCount, tt.paths, 0, tt.end)
 			if laneCount != tt.wantLanes {
 				t.Fatalf("lane count = %d, want %d", laneCount, tt.wantLanes)
 			}
@@ -170,20 +169,7 @@ func TestTEGStationLanesSplitOnlyForDistinctNewBranches(t *testing.T) {
 	}
 }
 
-func TestNonTEGStationLanesKeepConnectedPathsTogether(t *testing.T) {
-	paths := []models.Path{{0, 1, 2, 4}, {0, 3, 2, 4}}
-	lanes, laneCount := usedStationLanes(5, paths, 0, 4)
-	if laneCount != 1 {
-		t.Fatalf("lane count = %d, want 1", laneCount)
-	}
-	for _, stationID := range []models.StationID{1, 2, 3} {
-		if lanes[stationID] != 0 {
-			t.Fatalf("station %d lane = %d, want 0", stationID, lanes[stationID])
-		}
-	}
-}
-
-func TestTEGGraphUsesOnlyMovementEventLayers(t *testing.T) {
+func TestTEGGraphUsesFixedSizeTimeLayers(t *testing.T) {
 	app := Application{
 		Cfg: Config{
 			Start:           "start",
@@ -205,35 +191,25 @@ func TestTEGGraphUsesOnlyMovementEventLayers(t *testing.T) {
 			},
 		},
 		TrainTurns: make([]models.Turn, 8),
-		Paths:      []models.Path{{0, 1, 1, 2}},
-		TimedPaths: []models.TimedPath{{
-			{Station: 0, Time: 0},
-			{Station: 0, Time: 1},
-			{Station: 0, Time: 2},
-			{Station: 0, Time: 3},
-			{Station: 0, Time: 4},
-			{Station: 1, Time: 5},
-			{Station: 1, Time: 6},
-			{Station: 1, Time: 7},
-			{Station: 2, Time: 8},
-		}},
+		Paths:      []models.Path{{0, 0, 0, 0, 0, 1, 1, 1, 2}},
 	}
 	app.TrainTurns[4].MovingTrains = []string{"T1-middle"}
 	app.TrainTurns[7].MovingTrains = []string{"T1-end"}
 
-	wantTimes := []models.Time{4, 5, 7, 8}
-	if got := app.tegEventTimes(); !reflect.DeepEqual(got, wantTimes) {
-		t.Fatalf("event times = %v, want %v", got, wantTimes)
-	}
 	stations, _, edges, _, _ := app.formatGraphForOutput()
-	wantStations := []uint16{
-		0, 0, 4,
-		8, 0, 8,
-		5, 0, 5,
-		5, 0, 7,
+	const layerCount = 9
+	if got, want := len(stations)/3, 3*layerCount; got != want {
+		t.Fatalf("layered vertex count = %d, want %d", got, want)
 	}
-	if !reflect.DeepEqual(stations, wantStations) {
-		t.Fatalf("timed stations = %v, want active stations %v", stations, wantStations)
+	for stationIndex, coordinate := range [][2]uint16{{0, 0}, {8, 0}, {5, 0}} {
+		for layer := 0; layer < layerCount; layer++ {
+			offset := (stationIndex*layerCount + layer) * 3
+			got := stations[offset : offset+3]
+			want := []uint16{coordinate[0], coordinate[1], uint16(layer)}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("station %d layer %d = %v, want %v", stationIndex, layer, got, want)
+			}
+		}
 	}
 	vertexCount := len(stations) / 3
 	for _, vertexIndex := range edges {
@@ -241,26 +217,12 @@ func TestTEGGraphUsesOnlyMovementEventLayers(t *testing.T) {
 			t.Fatalf("edge vertex %d exceeds vertex count %d", vertexIndex, vertexCount)
 		}
 	}
-	wantEdges := []uint16{0, 2, 3, 1}
-	if !reflect.DeepEqual(edges, wantEdges) {
-		t.Fatalf("temporal edges = %v, want used movements %v", edges, wantEdges)
+	const edgesPerTurn = 7 // two directions per connection plus one wait per station
+	if got, want := len(edges)/2, (layerCount-1)*edgesPerTurn; got != want {
+		t.Fatalf("layered edge count = %d, want %d", got, want)
 	}
-	if startCount, endCount := app.endpointVertexCounts(); startCount != 1 || endCount != 1 {
-		t.Fatalf("endpoint vertex counts = %d, %d; want 1, 1", startCount, endCount)
-	}
-}
-
-func TestStationPathsFromTimedPreservesStepsForLayout(t *testing.T) {
-	timedPaths := []models.TimedPath{{
-		{Station: 0, Time: 0},
-		{Station: 0, Time: 1},
-		{Station: 1, Time: 5},
-	}}
-
-	got := stationPathsFromTimed(timedPaths)
-	want := []models.Path{{0, 0, 1}}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("station paths = %#v, want %#v", got, want)
+	if startCount, endCount := app.endpointVertexCounts(); startCount != layerCount || endCount != layerCount {
+		t.Fatalf("endpoint vertex counts = %d, %d; want %d, %d", startCount, endCount, layerCount, layerCount)
 	}
 }
 
@@ -296,23 +258,19 @@ func TestAnimationTurnIndexesDoNotWrapAfterUint8(t *testing.T) {
 	}
 }
 
-func TestBuildTEGTurnsUsesTimedPaths(t *testing.T) {
+func TestBuildTEGTurnsUsesPathLayers(t *testing.T) {
 	app := Application{
 		Cfg: Config{
+			Start: "start",
+			End:   "end",
 			Graph: models.Graph{
-				Stations: []models.Station{{Name: "start"}, {Name: "end"}},
-				Edges:    []models.GraphEdge{{From: 0, To: 1, Cost: 1, Capacity: 1}},
+				Stations:   []models.Station{{Name: "start"}, {Name: "end"}},
+				Edges:      []models.GraphEdge{{From: 0, To: 1, Cost: 1, Capacity: 1}},
+				StationMap: map[string]models.StationID{"start": 0, "end": 1},
 			},
 		},
 		TrainTurns: make([]models.Turn, 5),
-		TimedPaths: []models.TimedPath{{
-			{Station: 0, Time: 0},
-			{Station: 0, Time: 1},
-			{Station: 0, Time: 2},
-			{Station: 0, Time: 3},
-			{Station: 0, Time: 4},
-			{Station: 1, Time: 5},
-		}},
+		Paths:      []models.Path{{0, 0, 0, 0, 0, 1}},
 	}
 
 	got := app.buildTEGTurns([]bool{true, true})
@@ -320,9 +278,9 @@ func TestBuildTEGTurnsUsesTimedPaths(t *testing.T) {
 		t.Fatalf("turn count = %d, want 5", len(got))
 	}
 	for turnIndex := range got {
-		want := []AnimationMove{}
+		want := []AnimationMove{{Edge: uint32(turnIndex*4 + 2)}}
 		if turnIndex == 4 {
-			want = []AnimationMove{{Edge: 0, Direction: 0, Duration: 1}}
+			want = []AnimationMove{{Edge: 16}}
 		}
 		if !reflect.DeepEqual(got[turnIndex].Moves, want) {
 			t.Fatalf("turn %d moves = %#v, want %#v", turnIndex, got[turnIndex].Moves, want)
@@ -343,15 +301,15 @@ func TestBuildTEGTurnsAnimatesStartWaits(t *testing.T) {
 			},
 		},
 		TrainTurns: make([]models.Turn, 6),
-		TimedPaths: []models.TimedPath{
-			{{Station: 0, Time: 0}, {Station: 1, Time: 1}},
-			{{Station: 0, Time: 0}, {Station: 0, Time: 1}, {Station: 0, Time: 2}, {Station: 0, Time: 3}, {Station: 0, Time: 4}, {Station: 0, Time: 5}, {Station: 1, Time: 6}},
+		Paths: []models.Path{
+			{0, 1},
+			{0, 0, 0, 0, 0, 0, 1},
 		},
 	}
 
 	got := app.buildTEGTurns([]bool{true, true})
 	for turnIndex := 0; turnIndex < 5; turnIndex++ {
-		wantWait := AnimationMove{Edge: 2, Direction: 0, Elapsed: uint32(turnIndex), Duration: 5}
+		wantWait := AnimationMove{Edge: uint32(turnIndex*4 + 2)}
 		if !slices.Contains(got[turnIndex].Moves, wantWait) {
 			t.Fatalf("turn %d moves = %#v, want start wait %#v", turnIndex, got[turnIndex].Moves, wantWait)
 		}
@@ -377,11 +335,7 @@ func TestBuildNormalTurnsUsesUnitJourney(t *testing.T) {
 
 	got := app.buildNormalTurns([]bool{true, true})
 	for turnIndex := range got {
-		want := []AnimationMove{{
-			Edge:      0,
-			Direction: 0,
-			Duration:  1,
-		}}
+		want := []AnimationMove{{Edge: 0}}
 		if !reflect.DeepEqual(got[turnIndex].Moves, want) {
 			t.Fatalf("turn %d moves = %#v, want %#v", turnIndex, got[turnIndex].Moves, want)
 		}

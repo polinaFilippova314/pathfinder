@@ -1,12 +1,5 @@
 package models
 
-type TimedStep struct {
-	Station StationID
-	Time    Time
-}
-
-type TimedPath []TimedStep
-
 type TimeExpandedConfig struct {
 	Start   StationID
 	End     StationID
