@@ -14,7 +14,7 @@ const previousTurnButton = document.getElementById("btn-prev");
 const nextTurnButton = document.getElementById("btn-next");
 const turnDisplay = document.getElementById("turn-display");
 const turnsElement = document.querySelector(".turns");
-const toggleUnusedButton = document.getElementById("toggleVisibility")
+const toggleUnusedButton = document.getElementById("toggleVisibility");
 
 let graphLoaded = false;
 let graphLoading = false;
@@ -52,7 +52,7 @@ const vertexShaderSource = `#version 300 es
   uniform vec2 coordinateMax;
 
   const float padding = 0.05;
-  const float timeDepth = 0.5;
+  const float timeDepth = 0.6;
   uniform uint layerCount;
 
   uniform mat4 modelMatrix;
@@ -399,8 +399,9 @@ function drawScene(turn, progress) {
   progress = Math.max(0, Math.min(progress, 1));
 
   const modelMatrix = createRotationMatrix(graphPitch, graphYaw, graphZoom);
-  const bounds = showUnusedGraph ? graphResources.bigBounds : graphResources.smallBounds;
-
+  const bounds = showUnusedGraph
+    ? graphResources.bigBounds
+    : graphResources.smallBounds;
 
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.useProgram(program);
@@ -414,11 +415,11 @@ function drawScene(turn, progress) {
   gl.uniformMatrix4fv(uniforms.projectionMatrix, false, identityMatrix);
 
   drawLayerPlanes(graphResources);
-  drawNetwork(graphResources,showUnusedGraph);
+  drawNetwork(graphResources, showUnusedGraph);
   drawTrains(graphResources, turn, progress);
 }
 
-function drawNetwork(resources,showUnused) {
+function drawNetwork(resources, showUnused) {
   gl.bindVertexArray(resources.vertexArray);
   const bytesPerIndex = Uint16Array.BYTES_PER_ELEMENT;
 
@@ -589,16 +590,18 @@ async function loadGraph() {
 }
 
 function updateUnusedButton() {
-  toggleUnusedButton.textContent = showUnusedGraph?"Hide Unused":"Show Unused";
+  toggleUnusedButton.textContent = showUnusedGraph
+    ? "Hide Unused"
+    : "Show Unused";
 }
 
-toggleUnusedButton.addEventListener("click", () =>{
-  if(!graphResources) {
+toggleUnusedButton.addEventListener("click", () => {
+  if (!graphResources) {
     return;
   }
   showUnusedGraph = !showUnusedGraph;
   updateUnusedButton();
-  drawScene(currentTurn,0);
+  drawScene(currentTurn, 0);
 });
 
 loadGraphButton.addEventListener("click", loadGraph);
@@ -626,7 +629,7 @@ function cleanupGraph() {
   graphLoaded = false;
   graphLoading = false;
 
- showUnusedGraph = true;
+  showUnusedGraph = true;
   updateUnusedButton();
   toggleUnusedButton.disabled = true;
 

@@ -52,6 +52,12 @@ func Server(port string) error {
 	app.Networks = validNetworks
 	app.NetworkStations = stationMap
 
+	networkStationsBytes, err := json.Marshal(app.NetworkStations)
+	if err != nil {
+		fmt.Println("Errr: Failed to marshal network data")
+	}
+	app.NetworkJSON = networkStationsBytes
+
 	err = http.ListenAndServe(port, mux)
 	if err != nil {
 		return fmt.Errorf("Error: Launching server failed [%v]", err)
@@ -63,17 +69,10 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 	startTime := time.Now()
 	data := PageData{}
 
-	networkStationsBytes, err := json.Marshal(app.NetworkStations)
-	if err != nil {
-		data.Err = fmt.Sprint(err)
-		renderTemplate(w, http.StatusBadRequest, app.Tmpl, data)
-		return
-	}
-
-	data.NetworkStationsJSON = template.JS(networkStationsBytes)
+	data.NetworkStationsJSON = template.JS(app.NetworkJSON)
 	data.Networks = app.Networks
 
-	err = app.validateURLParams(r)
+	err := app.validateURLParams(r)
 	if err != nil {
 		if r.URL.Path == "" || fmt.Sprint(err) == "no network" {
 			renderTemplate(w, http.StatusOK, app.Tmpl, data)
@@ -762,6 +761,7 @@ func parseTemplate() (*template.Template, error) {
 type Application struct {
 	Tmpl            *template.Template
 	Networks        []string
+	NetworkJSON     []byte
 	NetworkStations map[string][]string
 	Cfg             Config
 	TrainTurns      []models.Turn
