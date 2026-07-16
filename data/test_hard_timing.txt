@@ -1,9 +1,9 @@
-# Start: s
-# End: e
-# Turns: 9
-# Trains: 10
-# Trap: two length-4 first paths exist; picking s-a-b-c-e blocks the second path, while s-a-b-u-e is optimal with the length-5 path through c.
-# Optimal path lengths: 4, 5.
+# start: s
+# end: e
+# turns: 9
+# trains: 10
+# trap: two length-4 first paths exist; picking s-a-b-c-e blocks the second path, while s-a-b-u-e is optimal with the length-5 path through c.
+# optimal path lengths: 4, 5.
 
 stations:
 s,0,0

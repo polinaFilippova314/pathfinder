@@ -1,10 +1,10 @@
-# Start: s
-# End: e
-# Turns: 6
-# Trains: 8
-# Trap: first greedy path s-a-c-e blocks the second path.
-# Optimal requires rerouting to s-a-d-e and s-b-c-e.
-# Optimal path lengths: 3, 3.
+# start: s
+# end: e
+# turns: 6
+# trains: 8
+# trap: first greedy path s-a-c-e blocks the second path.
+# optimal requires rerouting to s-a-d-e and s-b-c-e.
+# optimal path lengths: 3, 3.
 
 stations:
 s,0,0
