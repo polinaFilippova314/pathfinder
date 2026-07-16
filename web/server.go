@@ -32,18 +32,29 @@ func Server(port string, ctx context.Context) (*http.Server, error) {
 	}
 	app.Tmpl = tmpl
 
-	networks, netMap, err := findNetworks()
+	networks, _, err := findNetworks()
 	if err != nil {
 		fmt.Println("Error building networks, something is wrong - ", err)
 	}
-
-	app.Networks = networks
-	app.NetworkMap = netMap
 
 	stationMap, err := findAllStations()
 	if err != nil {
 		fmt.Println("Error building stations, something is wrong - ", err)
 	}
+
+	validNetworks := make([]string, 0, len(networks))
+	validNetworkMap := make(map[string]int, len(networks))
+
+	for _, name := range networks {
+		if _, exists := stationMap[name]; !exists {
+			continue
+		}
+		validNetworkMap[name] = len(validNetworks)
+		validNetworks = append(validNetworks, name)
+	}
+
+	app.Networks = validNetworks
+	app.NetworkMap = validNetworkMap
 	app.NetworkStations = stationMap
 
 	srv := &http.Server{
@@ -101,7 +112,7 @@ func (app *Application) mainHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *Application) graphHandler(w http.ResponseWriter, r *http.Request) {
-	usedStations, unusedStations, usedEdges, unusedEdges := app.formatGraphForOutput()
+	usedStations, unusedStations, usedEdges, unusedEdges, usedEdgeCosts := app.formatGraphForOutput()
 	usedSize, unusedSize, time := app.findGraphSize(usedStations, unusedStations)
 
 	w.Header().Set("Content-Type", "application/octet-stream")
@@ -123,6 +134,10 @@ func (app *Application) graphHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+
+	if err := binary.Write(w, binary.LittleEndian, usedEdgeCosts); err != nil {
+		return
+	}
 	if err := binary.Write(w, binary.LittleEndian, usedStations); err != nil {
 		return
 	}
@@ -137,16 +152,18 @@ func (app *Application) graphHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (app *Application) formatGraphForOutput() ([]uint16, []uint16, []uint16, []uint16) {
+func (app *Application) formatGraphForOutput() ([]uint16, []uint16, []uint16, []uint16, []uint32) {
 	var usedStations, unusedStations, usedEdges, unusedEdges []uint16
+	var usedEdgeCosts []uint32
 	// hardcodded two station coordinates an edge between them, for testing.
 	// and one station outside that is not used, and edges from that to everything.
 	usedStations = append(usedStations, 0, 0, 0, 10, 10, 0)
 	unusedStations = append(unusedStations, 4, 7, 0)
 	usedEdges = append(usedEdges, 0, 1)
 	unusedEdges = append(unusedEdges, 0, 2, 2, 1)
+	usedEdgeCosts = append(usedEdgeCosts, 1)
 
-	return usedStations, unusedStations, usedEdges, unusedEdges
+	return usedStations, unusedStations, usedEdges, unusedEdges, usedEdgeCosts
 }
 
 func (app *Application) findGraphSize(used, unused []uint16) (GraphSize, GraphSize, uint8) {
@@ -217,7 +234,11 @@ func (app *Application) findGraphSize(used, unused []uint16) (GraphSize, GraphSi
 		MaxY: bmaxY,
 	}
 
-	time := uint8(((len(used) + len(unused)) / 3) / len(app.Cfg.Graph.Stations))
+	var time uint8 = 1
+	if len(app.Cfg.Graph.Stations) > 1 {
+		time = uint8(((len(used) + len(unused)) / 3) / len(app.Cfg.Graph.Stations))
+	}
+
 	return smallSize, bigSize, time
 }
 

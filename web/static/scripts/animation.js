@@ -5,6 +5,16 @@ if (!gl) {
   throw new Error("no webGL, better luck next computer.");
 }
 
+const loadGraphButton = document.getElementById("loadGraph");
+const playbackButton = document.getElementById("playback");
+
+let graphLoaded = false;
+let graphLoading = false;
+let graphResources = null;
+let graphAbortController = null;
+let currentTurn = 0;
+let turnCount = 0;
+
 gl.viewport(0, 0, canvas.width, canvas.height);
 gl.clearColor(0.05, 0.05, 0.08, 1.0);
 gl.clear(gl.COLOR_BUFFER_BIT);
@@ -47,13 +57,13 @@ const fragmentShaderSource = `#version 300 es
   out vec4 outputColor;
 
   void main() {
-  if (drawingStations) {
-  vec2 fromCenter = gl_PointCoord - vec2(0.5);
-  if(dot(fromCenter,fromCenter) > 0.25) {
-  discard;
-  }
-  outputColor = drawingColor;
-  }
+    if (drawingStations) {
+      vec2 fromCenter = gl_PointCoord - vec2(0.5);
+      if (dot(fromCenter, fromCenter) > 0.25) {
+        discard;
+      }
+    }
+    outputColor = drawingColor;
   }
   `;
 
@@ -83,11 +93,11 @@ if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
 
 gl.useProgram(program);
 
-async function fetchGraph() {
-  const response = await fetch("/api/graph");
+async function fetchGraph(signal) {
+  const response = await fetch("/api/graph", { signal });
 
   if (!response.ok) {
-    throw new Error("graph request failed: ${response.status}");
+    throw new Error(`graph request failed: ${response.status}`);
   }
 
   const buffer = await response.arrayBuffer();
@@ -107,41 +117,25 @@ async function fetchGraph() {
   const bMaxX = header.getUint16(28, true);
   const bMaxY = header.getUint16(30, true);
   const layerCount = header.getUint16(32, true);
+  const usedEdgeCount = usedEdgeIndexCount / 2;
+  const usedEdgeSpace = usedEdgeCount * 4;
 
   const usedStationCount = usedStationValueCount / 3;
   const unusedStationCount = unusedStationValueCount / 3;
+
   const totalStationValueCount =
     usedStationValueCount + unusedStationValueCount;
   const totalEdgeIndexCount = usedEdgeIndexCount + unusedEdgeIndexCount;
-  const usedEdgeCount = usedEdgeIndexCount / 2;
-  const unusedEdgeCount = unusedEdgeIndexCount / 2;
 
-  const usedStationOffset = 40;
-  const unusedStationOffset = usedStationOffset + usedStationValueCount * 2;
-  const usedEdgeOffset = unusedStationOffset + unusedStationValueCount * 2;
-  const unusedEdgeOffset = usedEdgeOffset + usedEdgeIndexCount * 2;
+  const durationOffset = 40;
 
-  const usedStationCoords = new Uint16Array(
+  const usedEdgeDurations = new Uint32Array(
     buffer,
-    usedStationOffset,
-    usedStationValueCount,
-  );
-  const unusedStationCoords = new Uint16Array(
-    buffer,
-    unusedStationOffset,
-    usedStationCount,
-  );
-
-  const usedEdgeIndices = new Uint16Array(
-    buffer,
-    usedEdgeOffset,
+    durationOffset,
     usedEdgeCount,
   );
-  const unusedEdgeIndices = new Uint16Array(
-    buffer,
-    unusedEdgeOffset,
-    unusedEdgeCount,
-  );
+
+  const usedStationOffset = 40 + usedEdgeSpace;
 
   const stationCoordinates = new Uint16Array(
     buffer,
@@ -149,19 +143,19 @@ async function fetchGraph() {
     totalStationValueCount,
   );
 
-  const edgeOffset = 40 + totalStationValueCount * 2;
+  const edgeOffset = 40 + totalStationValueCount * 2 + usedEdgeSpace;
 
   const edgeIndices = new Uint16Array(buffer, edgeOffset, totalEdgeIndexCount);
 
   return {
     edgeIndices,
     stationCoordinates,
+    usedEdgeDurations,
 
-    usedStationCoords,
-    unusedStationCoords,
-
-    usedEdgeIndices,
-    unusedEdgeIndices,
+    usedStationCount,
+    unusedStationCount,
+    usedEdgeIndexCount,
+    unusedEdgeIndexCount,
 
     sMinX,
     sMinY,
@@ -176,22 +170,13 @@ async function fetchGraph() {
   };
 }
 
-async function main() {
-  const graph = await fetchGraph();
+function createGraphResources(graph) {
   const vertexArray = gl.createVertexArray();
-
-  console.log(graph.stationCoordinates);
-  console.log(graph.edgeIndices);
-  console.log({
-    usedStationCount: graph.usedStationCount,
-    unusedStationCount: graph.unusedStationCount,
-    usedEdgeIndexCount: graph.usedEdgeIndexCount,
-    unusedEdgeIndexCount: graph.unusedEdgeIndexCount,
-  });
+  const stationBuffer = gl.createBuffer();
+  const edgeBuffer = gl.createBuffer();
 
   gl.bindVertexArray(vertexArray);
 
-  const stationBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, stationBuffer);
 
   gl.bufferData(gl.ARRAY_BUFFER, graph.stationCoordinates, gl.STATIC_DRAW);
@@ -199,47 +184,162 @@ async function main() {
   gl.enableVertexAttribArray(0);
   gl.vertexAttribIPointer(0, 3, gl.UNSIGNED_SHORT, 0, 0);
 
-  const edgeBuffer = gl.createBuffer();
-
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, edgeBuffer);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, graph.edgeIndices, gl.STATIC_DRAW);
 
-  const drawingStationsLocation = gl.getUniformLocation(
-    program,
-    "drawingStations",
-  );
-  const coordinateMinLocation = gl.getUniformLocation(program, "coordinateMin");
-  const coordinateMaxLocation = gl.getUniformLocation(program, "coordinateMax");
-  const layerCountLocation = gl.getUniformLocation(program, "layerCount");
-  const modelMatrixLocation = gl.getUniformLocation(program, "modelMatrix");
-  const projectionMatrixLocation = gl.getUniformLocation(
-    program,
-    "projectionMatrix",
-  );
+  return {
+    vertexArray,
+    stationBuffer,
+    edgeBuffer,
 
-  gl.uniform2f(coordinateMinLocation, graph.bMinX, graph.bMinY);
-  gl.uniform2f(coordinateMaxLocation, graph.bMaxX, graph.bMaxY);
-  gl.uniform1ui(layerCountLocation, graph.layerCount);
+    usedEdgeDurations: graph.usedEdgeDurations,
+    layerCount: graph.layerCount,
 
-  const identityMatrix = new Float32Array([
-    1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
-  ]);
+    usedStationCount: graph.usedStationCount,
+    unusedStationCount: graph.unusedStationCount,
+    usedEdgeIndexCount: graph.usedEdgeIndexCount,
+    unusedEdgeIndexCount: graph.unusedEdgeIndexCount,
 
-  gl.uniformMatrix4fv(modelMatrixLocation, false, identityMatrix);
-  gl.uniformMatrix4fv(projectionMatrixLocation, false, identityMatrix);
+    smallBounds: {
+      minX: graph.sMinX,
+      minY: graph.sMinY,
+      maxX: graph.sMaxX,
+      maxY: graph.sMaxY,
+    },
 
-  gl.useProgram(program);
-  gl.bindVertexArray(vertexArray);
-
-  gl.uniform1i(drawingStationsLocation, 0);
-  gl.drawElements(gl.LINES, graph.edgeIndices.length, gl.UNSIGNED_SHORT, 0);
-
-  gl.uniform1i(drawingStationsLocation, 1);
-
-  const stationCount = graph.stationCoordinates.length / 3;
-  gl.drawArrays(gl.POINTS, 0, stationCount);
+    bigBounds: {
+      minX: graph.bMinX,
+      minY: graph.bMinY,
+      maxX: graph.bMaxX,
+      maxY: graph.bMaxY,
+    },
+  };
 }
 
-main().catch((error) => {
-  console.error(error);
-});
+const uniforms = {
+  drawingStations: gl.getUniformLocation(program, "drawingStations"),
+  drawingColor: gl.getUniformLocation(program, "drawingColor"),
+  coordinateMin: gl.getUniformLocation(program, "coordinateMin"),
+  coordinateMax: gl.getUniformLocation(program, "coordinateMax"),
+  layerCount: gl.getUniformLocation(program, "layerCount"),
+  modelMatrix: gl.getUniformLocation(program, "modelMatrix"),
+  projectionMatrix: gl.getUniformLocation(program, "projectionMatrix"),
+};
+
+const identityMatrix = new Float32Array([
+  1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
+]);
+
+function drawScene(turn) {
+  if (!graphResources) {
+    return;
+  }
+
+  const bounds = graphResources.bigBounds;
+
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(program);
+  gl.bindVertexArray(graphResources.vertexArray);
+
+  gl.uniform2f(uniforms.coordinateMin, bounds.minX, bounds.minY);
+  gl.uniform2f(uniforms.coordinateMax, bounds.maxX, bounds.maxY);
+  gl.uniform1ui(uniforms.layerCount, graphResources.layerCount);
+
+  gl.uniformMatrix4fv(uniforms.modelMatrix, false, identityMatrix);
+  gl.uniformMatrix4fv(uniforms.projectionMatrix, false, identityMatrix);
+
+  drawNetwork(graphResources);
+  drawTrains(graphResources, turn);
+}
+
+function drawNetwork(resources) {
+  const bytesPerIndex = Uint16Array.BYTES_PER_ELEMENT;
+
+  gl.uniform1i(uniforms.drawingStations, 0);
+  gl.uniform4f(uniforms.drawingColor, 0.3, 0.3, 0.4, 1.0);
+
+  gl.drawElements(
+    gl.LINES,
+    resources.unusedEdgeIndexCount,
+    gl.UNSIGNED_SHORT,
+    resources.usedEdgeIndexCount * bytesPerIndex,
+  );
+
+  gl.uniform4f(uniforms.drawingColor, 0.2, 0.6, 1.0, 1.0);
+  gl.drawElements(gl.LINES, resources.usedEdgeIndexCount, gl.UNSIGNED_SHORT, 0);
+
+  gl.uniform1i(uniforms.drawingStations, 1);
+  gl.uniform4f(uniforms.drawingColor, 0.45, 0.45, 0.5, 1.0);
+  gl.drawArrays(
+    gl.POINTS,
+    resources.usedStationCount,
+    resources.unusedStationCount,
+  );
+
+  gl.uniform4f(uniforms.drawingColor, 1.0, 0.75, 0.2, 1.0);
+  gl.drawArrays(gl.POINTS, 0, resources.usedStationCount);
+}
+
+function drawTrains(graphResources, turn) {}
+function setTurn(nextTurn) {
+  currentTurn = Math.max(0, Math.min(nextTurn, turnCount));
+  animationSlider.value = currentTurn;
+  drawScene(currentTurn);
+}
+
+async function loadGraph() {
+  if (graphLoaded || graphLoading) {
+    return;
+  }
+  graphLoading = true;
+  loadGraphButton.disabled = true;
+  loadGraphButton.textContent = "Loading...";
+
+  try {
+    graphAbortController = new AbortController();
+
+    const graph = await fetchGraph(graphAbortController.signal);
+    graphResources = createGraphResources(graph);
+
+    graphLoaded = true;
+    currentTurn = 0;
+
+    drawScene(currentTurn);
+
+    loadGraphButton.textContent = "Graph Loaded";
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      console.error(error);
+    }
+    cleanupGraph();
+    loadGraphButton.textContent = "Load Graph";
+  } finally {
+    graphLoading = false;
+    loadGraphButton.disabled = graphLoaded;
+    graphAbortController = null;
+  }
+}
+
+loadGraphButton.addEventListener("click", loadGraph);
+
+function cleanupGraph() {
+  graphAbortController?.abort();
+  graphAbortController = null;
+
+  if (graphResources) {
+    gl.deleteBuffer(graphResources.stationBuffer);
+    gl.deleteBuffer(graphResources.edgeBuffer);
+    gl.deleteVertexArray(graphResources.vertexArray);
+    graphResources = null;
+  }
+  gl.bindVertexArray(null);
+  gl.bindBuffer(gl.ARRAY_BUFFER, null);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+
+  graphLoaded = false;
+  graphLoading = false;
+
+  loadGraphButton.disabled = false;
+  loadGraphButton.textContent = "Load Graph";
+}
