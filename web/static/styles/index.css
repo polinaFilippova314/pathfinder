@@ -59,7 +59,7 @@ body {
     font-size: 15px;
     line-height: 1.6;
     padding: 2rem;
-    max-width: 900px;
+    max-width: 1200px;
     margin: 0 auto;
 }
 
@@ -86,12 +86,14 @@ form {
     border-radius: 12px;
     padding: 1.25rem;
     display: flex;
-    gap: 10px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 30px;
     align-items: center;
     flex-wrap: wrap;
 }
 
-select, input[type="number"] {
+select, input[type="number"], input[type="text"] {
     position: relative;
     font-size: 14px;
     padding: 7px 15px;
@@ -103,10 +105,21 @@ select, input[type="number"] {
     font-family: inherit;
 }
 select{
-    appearance: none;
+    /*app2earance: none;*/
 }
-.select-wrapper{position: relative;}
-.select-wrapper::after{
+.input-wrapper{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 8px;
+}
+.input-wrapper label{
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+/*.input-wrapper::not(input[type="text"])::after{
     content: "";
     display: block;
     position: absolute;
@@ -119,16 +132,23 @@ select{
     background-size: contain;
     background-repeat: no-repeat;
     opacity: 0.6;
-}
-select:focus, input[type="number"]:focus {
+}*/
+select:focus, input[type="number"]:focus, input[type="text"]:focus  {
     border-color: var(--blue);
 }
 
 input[type="number"] {
     width: 80px;
 }
-
-button[type="submit"] {
+.button-wrapper{
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 20px;
+}
+button[type="submit"], .choose_button, .graph_button, .controls_button {
     font-size: 13px;
     font-family: var(--font-mono);
     padding: 7px 14px;
@@ -140,7 +160,7 @@ button[type="submit"] {
     transition: background 0.1s, color 0.1s, border-color 0.1s;
 }
 
-button[type="submit"]:hover {
+button[type="submit"]:hover, .choose_button:hover, .graph_button:hover, .controls_button:hover{
     background: var(--blue-bg);
     color: var(--blue);
     border-color: var(--blue);
@@ -214,6 +234,8 @@ pre:empty {
     background: var(--surface);
     display: block;
     max-width: 100%;
+    width: 35%;
+    height: 580px;
 }
 .toggle-label{
     display: flex;
@@ -236,4 +258,74 @@ pre:empty {
     background-position: center;
     background-size: 68%;
     background-repeat: no-repeat;
+}
+.error{
+    display: block;
+    margin-bottom: 20px;
+    color: var(--red);
+    font-size: 1.1rem;
+    font-weight: bold;
+}
+
+/*result styles*/
+.result{
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    overflow: hidden;
+    gap: 20px;
+}
+.result input[type="radio"]{
+    appearance: none;
+}
+.result-wrapper{
+    width: 100%;
+    max-width: 100%;
+    overflow:hidden;
+
+}
+.slider{
+    width: 200%;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-start;
+    transition: transform 0.4s ease-out;
+}
+.scheduler, .graph{
+    width: 100%;
+    min-width: 100%;
+}
+.result input[type="radio"]:checked+.choose_button {
+    background: var(--blue-bg);
+    color: var(--blue);
+    border-color: var(--blue);
+}
+.result input[id="graph"]:checked~.result-wrapper .slider{
+    transform: translateX(-100%);
+}
+.graph-buttons{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 20px;
+    padding: 15px 0 0 0;
+}
+.animation-controls{
+    margin-top: 20px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 15px;
+}
+.controls_output{
+    font-size: 1rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    margin-bottom: 4px;
 }

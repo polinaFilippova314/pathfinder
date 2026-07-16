@@ -13,26 +13,39 @@
     <p>Train routing and scheduling</p>
     <main class="container">
         <form>
-            <div class="select-wrapper">
+            <div class="input-wrapper">
+                <label for="network">Choose the test:</label>
                 <select name="network" id="network" required>Select Network
                     {{range .Networks}}
                     <option value="{{.}}">{{.}}</option>
                     {{end}}
                 </select>
             </div>
-            <div class="station-field">
-                <input type="text" name="start" id="start" placeholder="Start station" autocomplete="off" required>Start Station
-                <div id="start-suggestions" class="suggestions" hidden></div>
+            <div class="station-field input-wrapper">
+                <label for="start">Start Station:</label>
+                <div class="suggestions-wrapper">
+                    <input type="text" name="start" id="start" placeholder="Start station" autocomplete="off" required>
+                    <div id="start-suggestions" class="suggestions" hidden></div>
+                </div>
             </div>
-            <div class="station-field">
-                 <input type="text" name="end" id="end" placeholder="End station" autocomplete="off" required>End Station
-                 <div id="end-suggestions" class="suggestions" hidden></div>
+            <div class="station-field input-wrapper">
+                <label for="end">End Station:</label>
+                <div class="suggestions-wrapper">
+                    <input type="text" name="end" id="end" placeholder="End station" autocomplete="off" required>
+                    <div id="end-suggestions" class="suggestions" hidden></div>
+                </div>
             </div>
-            <input type="number" name="trains" required>
-            <button type="submit" name="mode" id="mode" value="teg">TEG</button>
-            <button type="submit" name="mode" id="mode" value="mcmf">MCMF</button>
-            <button type="submit" name="mode" id="mode" value="dinic">Dinic</button>
-            <button type="submit" name="mode" id="mode" value="polinabfs">Greedy BFS</button>
+            <div class="input-wrapper">
+                <label for="trains">Number of trains:</label>
+                <input type="number" name="trains" required>
+            </div>
+
+            <div class="button-wrapper">
+                <button type="submit" name="mode" id="mode" value="teg">TEG</button>
+                <button type="submit" name="mode" id="mode" value="mcmf">MCMF</button>
+                <button type="submit" name="mode" id="mode" value="dinic">Dinic</button>
+                <button type="submit" name="mode" id="mode" value="polinabfs">Greedy BFS</button>
+            </div>
             <label class="toggle-label">
                 <input type="checkbox" name="coordinates" id="coordinates" value="true" {{if .CoordinateBased}}checked{{end}}>
                 <span class="toggle-switch"></span>
@@ -42,19 +55,37 @@
     </main>
     <div class="result-atrb duration"><h2>Time elapsed</h2>{{.Duration}}</div>
     <div class="result-atrb turns" data-turn-count="{{.Turns}}"><h2>Total turns</h2>{{.Turns}}</div>
-    <pre>{{.Result}}</pre>
-    <pre>{{.Err}}</pre>
-    <button type="button" id="loadGraph" name="loadGraph">Load Graph</button>
-    <button type="button" id="playback" name="playback">Play</button>
-    <button type="button" id="toggleVisibility" name="toggleVisibility" disabled>Hide unused</button>
-    <canvas id="graphContainer" width="500" height="500">
-    </canvas>
-    <div class="animation-controls">
-        <button type="button" id="btn-prev">&#8592;</button>
-        <input type="range" id="animation-slider" min="0" value="0" step="1">
-        <button type="button" id="btn-next">&#8594;</button>
-        <output id="turn-display">Turn 0 / 0</output>
-    </div>
+    <pre class="error">{{.Err}}</pre>
+    <section class="result">
+        <input type="radio" class="choose-result" name="choose-result" id="schedule" value="schedule" checked//>
+        <label class="choose_button" for="schedule">Schedule</label>
+        <input type="radio" class="choose-result" name="choose-result" id="graph" value="graph">
+        <label class="choose_button" for="graph">Graph</label>
+        <div class="result-wrapper">
+            <div class="slider">
+                <div class="scheduler">
+                    <h2>Schedule:</h2>
+                    <pre>{{.Result}}</pre>
+                </div>
+                <div class="graph">
+                    <h2>Graph:</h2>
+                    <div class="graph-buttons">
+                        <button class="graph_button" type="button" id="loadGraph" name="loadGraph">Load Graph</button>
+                        <button class="graph_button" type="button" id="playback" name="playback">Play</button>
+                        <button class="graph_button" type="button" id="toggleVisibility" name="toggleVisibility" disabled>Hide unused</button>
+                    </div>
+                    <canvas id="graphContainer" width="500" height="500">
+                    </canvas>
+                    <div class="animation-controls">
+                        <button class="controls_button" type="button" id="btn-prev">&#8592;</button>
+                        <input type="range" id="animation-slider" min="0" value="0" step="1">
+                        <button class="controls_button" type="button" id="btn-next">&#8594;</button>
+                        <output class="controls_output" id="turn-display">Turn 0 / 0</output>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
     <script id="network-stations-data" type="application/json">
             {{.NetworkStationsJSON}}
         </script>
