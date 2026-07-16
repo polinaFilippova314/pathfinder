@@ -1,14 +1,7 @@
 package acceptance_test
 
 import (
-<<<<<<< HEAD
-<<<<<<< HEAD
 	"bytes"
-=======
->>>>>>> 2c85119 (fixed conflicts)
-=======
-	"bytes"
->>>>>>> 62042f0 (resolved conflicts)
 	"log"
 	"os"
 	"os/exec"
@@ -56,10 +49,6 @@ func TestAcceptance(t *testing.T) {
 		})
 	}
 }
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> 62042f0 (resolved conflicts)
 
 func TestAcceptanceErrors(t *testing.T) {
 	errorCases := []struct {
@@ -101,8 +90,3 @@ func TestAcceptanceErrors(t *testing.T) {
 		})
 	}
 }
-<<<<<<< HEAD
-=======
->>>>>>> 2c85119 (fixed conflicts)
-=======
->>>>>>> 62042f0 (resolved conflicts)

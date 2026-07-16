@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"pathfinder/cli"
 	"pathfinder/graph"
 	"pathfinder/models"
 	"pathfinder/parser"
@@ -22,7 +21,7 @@ const port string = ":8080"
 func main() {
 
 	startTime := time.Now()
-	args, err := cli.ParseConfig()
+	args, err := parser.ParseConfig()
 	trains := models.TrainCount(args.NumberOfTrains)
 
 	if err != nil {
@@ -83,7 +82,7 @@ _|________|_[_________]_[________]_|__|________)<
   oo    oo 'oo      oo ' oo    oo 'oo 0000---oo\_
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~`)
 
-		fmt.Printf("\nServer Started at [localhost:%v]\n", port)
+		fmt.Printf("\nServer Started at [localhost%v]\n", port)
 		srv, err = web.Server(port, ongoingCtx)
 
 		if err != nil {

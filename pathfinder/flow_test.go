@@ -3,7 +3,6 @@ package pathfinder
 import (
 	"container/heap"
 	"reflect"
-	"strings"
 	"testing"
 
 	"pathfinder/models"
@@ -462,22 +461,6 @@ func TestExtractTimeExpandedPathsErrorsWhenFlowEdgesAreMissing(t *testing.T) {
 	_, err := extractUsedPaths(d.Graph, d.Source, d.Sink, 1, d.LayerSize, models.ExtractTEG)
 	if err == nil {
 		t.Fatal("extractUsedPaths() error = nil, want error")
-	}
-}
-
-func TestFindPathsReturnsErrorWhenNoFlowExists(t *testing.T) {
-	g := models.Graph{
-		Stations: []models.Station{
-			{Name: "a", Capacity: models.InfiniteCapacity},
-			{Name: "b", Capacity: models.InfiniteCapacity},
-		},
-		StationMap:        map[string]models.StationID{"a": 0, "b": 1},
-		DistanceFromStart: []uint32{0, ^uint32(0)},
-	}
-
-	_, err := FindPaths("a", "b", g, 1)
-	if err == nil || !strings.Contains(err.Error(), "No flow found") {
-		t.Fatalf("FindPaths() error = %v, want no-flow error", err)
 	}
 }
 

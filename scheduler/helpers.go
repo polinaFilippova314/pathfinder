@@ -2,39 +2,64 @@ package scheduler
 
 import (
 	"fmt"
+	"math"
 	"pathfinder/models"
-	"slices"
 	"sort"
+	"strconv"
+	"strings"
 )
 
-func DefaultScheduler(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
-	if len(paths) == 0 {
-		return nil, fmt.Errorf("Error: DefaultScheduler recieved empty path slice [%v]", paths)
+func MinimumFinishTime(pathLengths []int, trains int) int {
+	if len(pathLengths) == 0 {
+		return -1
 	}
+	shortest := math.MaxInt
+	longest := 0
+	var finishTime int
+	var finishedTrains int
 
-	lengthOfPath := CalcLength(paths)
-	turns := MinimumFinishTime(lengthOfPath, num)
-	distributedTrains := distributeTrains(lengthOfPath, num, turns)
-	distributedIndexes := distributeIndexes(num, distributedTrains)
-	allTrains := []models.Train{}
-
-	for i, trainIDs := range distributedIndexes {
-		for localId, trainID := range trainIDs {
-			for stationIndex, station := range paths[i][1:] {
-				allTrains = append(allTrains, models.Train{ID: trainID, Station: station, Turn: localId + stationIndex})
-			}
+	for _, length := range pathLengths {
+		if length > longest {
+			longest = length
+		}
+		if length < shortest {
+			shortest = length
 		}
 	}
 
-	slices.SortFunc(allTrains, func(a, b models.Train) int {
-		return a.ID - b.ID
-	})
-	result := make([]models.Turn, turns)
-	for _, v := range allTrains {
-		line := fmt.Sprintf("T%d-%s", v.ID, graph.Stations[v.Station].Name)
-		result[v.Turn].MovingTrains = append(result[v.Turn].MovingTrains, line)
+	floor := trains/len(pathLengths) + shortest - 1
+	ceil := trains/len(pathLengths) + longest
+
+	for floor < ceil {
+		finishedTrains = 0
+		finishTime = (floor + ceil) / 2
+		for _, length := range pathLengths {
+			finishedTrains += max(0, finishTime-length+1)
+		}
+		if finishedTrains >= trains {
+			ceil = finishTime
+		} else {
+			floor = finishTime + 1
+		}
 	}
-	return result, nil
+	return floor
+}
+
+func Textify(s []models.Turn) (string, error) {
+	var result strings.Builder
+	if s == nil {
+		return "", fmt.Errorf("Empty turn slice")
+	}
+	for num, turn := range s {
+		result.WriteString(strconv.Itoa(num + 1))
+		result.WriteString(": ")
+		for _, train := range turn.MovingTrains {
+			result.WriteString(train)
+			result.WriteString(" ")
+		}
+		result.WriteString("\n")
+	}
+	return result.String(), nil
 }
 
 func CalcLength(paths []models.Path) []int {
@@ -45,7 +70,7 @@ func CalcLength(paths []models.Path) []int {
 	return result
 }
 
-func distributeTrains(lenOfPath []int, num int, turns int) []int {
+func distributeTrains(lenOfPath []int, turns int) []int {
 	result := make([]int, len(lenOfPath))
 	for i, v := range lenOfPath {
 		result[i] = turns - v + 1

@@ -233,7 +233,7 @@ func TestFind(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, got, err := FindAllPath(tt.start, tt.end, tt.graph, tt.graph.ConnectionMap)
+			_, got, err := GreedyBFS(tt.start, tt.end, tt.graph, tt.graph.ConnectionMap)
 			if tt.wantErr && err == nil {
 				t.Errorf("expected error but got nil")
 			}
@@ -249,7 +249,7 @@ func TestFind(t *testing.T) {
 
 func BenchmarkFind(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		FindAllPath("1", "4", case3, case3.ConnectionMap)
+		GreedyBFS("1", "4", case3, case3.ConnectionMap)
 	}
 }
 func generateLargeGraph(size int) models.Graph {
@@ -273,6 +273,6 @@ func generateLargeGraph(size int) models.Graph {
 func BenchmarkFindLarge(b *testing.B) {
 	g := generateLargeGraph(10000)
 	for i := 0; i < b.N; i++ {
-		FindAllPath("1", "10000", g, g.ConnectionMap)
+		GreedyBFS("1", "10000", g, g.ConnectionMap)
 	}
 }

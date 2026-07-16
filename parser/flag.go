@@ -1,4 +1,4 @@
-package cli
+package parser
 
 import (
 	"flag"
@@ -35,7 +35,7 @@ func ParseConfig() (Config, error) {
 
 	num, err := strconv.Atoi(args[3])
 
-	if err != nil || num < 1 || num > 10000 {
+	if err != nil || num < 1 || num > 1_000_000 {
 		return Config{}, fmt.Errorf("Error: Invalid number of trains\n")
 	}
 
