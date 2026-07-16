@@ -27,6 +27,10 @@ func ParseStations(rawData []byte) ([]models.Station, error) {
 		xs := strings.TrimSpace(parts[1])
 		ys := strings.TrimSpace(parts[2])
 
+		if !isNameValid(name) {
+			return nil, fmt.Errorf("Error: name of %s is invalid", name)
+		}
+
 		if len(name) == 0 || len(xs) == 0 || len(ys) == 0 {
 			return nil, fmt.Errorf("Error: Empty station field - %s, %s, %s", name, xs, ys)
 		}
@@ -54,4 +58,14 @@ func ParseStations(rawData []byte) ([]models.Station, error) {
 
 	}
 	return stations, nil
+}
+func isNameValid(name string) bool {
+	nameRune := []rune(name)
+	for _, v := range nameRune {
+		if (v >= 'a' && v <= 'z') || (v >= '0' && v <= '9') || v == '_' {
+			continue
+		}
+		return false
+	}
+	return true
 }

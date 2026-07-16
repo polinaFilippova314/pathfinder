@@ -122,7 +122,7 @@ func checkStationsExist(startString string, endString string, g models.Graph) (m
 
 func checkPathExists(start models.StationID, end models.StationID, g models.Graph) error {
 	if g.DistanceFromStart[end] == math.MaxUint32 {
-		return fmt.Errorf("Error: No path between start and end stations [%v] - [%v]", start, end)
+		return fmt.Errorf("Error: No path between start and end stations %v - %v", g.Stations[start].Name, g.Stations[end].Name)
 	}
 	return nil
 }

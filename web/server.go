@@ -2,12 +2,14 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"log"
 	"math"
+	"net"
 	"net/http"
 	"path/filepath"
 	"pathfinder/graph"
@@ -33,12 +35,12 @@ func Server(port string, ctx context.Context) (*http.Server, error) {
 
 	networks, err := findNetworks()
 	if err != nil {
-		return fmt.Errorf("Error building networks, something is wrong - ", err)
+		return nil, fmt.Errorf("Error building networks, something is wrong - %v", err)
 	}
 
 	stationMap, err := findAllStations()
 	if err != nil {
-		return fmt.Errorf("Error building stations, something is wrong - ", err)
+		return nil, fmt.Errorf("Error building stations, something is wrong - %v", err)
 
 	}
 
@@ -52,16 +54,11 @@ func Server(port string, ctx context.Context) (*http.Server, error) {
 
 	app.Networks = validNetworks
 	app.NetworkStations = stationMap
-
 	networkStationsBytes, err := json.Marshal(app.NetworkStations)
 	if err != nil {
-		return fmt.Errorf("Errr: Failed to marshal network data")
+		return nil, fmt.Errorf("Errr: Failed to marshal network data")
 	}
 	app.NetworkJSON = networkStationsBytes
-
-	err = http.ListenAndServe(port, mux)
-	if err != nil {
-		return fmt.Errorf("Error: Launching server failed [%v]", err)
 	srv := &http.Server{
 		Addr:    port,
 		Handler: mux,
