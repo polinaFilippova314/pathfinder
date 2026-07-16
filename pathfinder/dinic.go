@@ -26,7 +26,7 @@ func NewDinic(count int) *Dinic {
 	}
 }
 
-func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Cost, infoID models.FlowInfoID, capacity models.Capacity, t models.EdgeType) {
+func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Cost, capacity models.Capacity, t models.EdgeType) {
 	if capacity <= 0 {
 		return
 	}
@@ -38,7 +38,6 @@ func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Cost, infoID mod
 		Cost:         cost,
 		OriginalCap:  capacity,
 		Type:         t,
-		InfoID:       infoID,
 	}
 
 	reverse := models.FlowEdge{
@@ -146,38 +145,34 @@ func BuildDinicNetwork(g models.Graph, start models.StationID, end models.Statio
 	d.Source = source
 	d.Sink = sink
 
-	d.AddEdge(source, inNode(start), 0, 0, models.InfiniteCapacity, models.TypeStart)
-	d.AddEdge(outNode(end), sink, 0, 0, models.InfiniteCapacity, models.TypeEnd)
+	d.AddEdge(source, inNode(start), 0, models.InfiniteCapacity, models.TypeStart)
+	d.AddEdge(outNode(end), sink, 0, models.InfiniteCapacity, models.TypeEnd)
 
 	for stationID, station := range g.Stations {
 		d.AddEdge(
 			inNode(models.StationID(stationID)),
 			outNode(models.StationID(stationID)),
 			0,
-			0,
 			station.Capacity,
 			models.TypeInternal,
 		)
 	}
 
-	for edgeID, edge := range g.Edges {
-		infoID := models.FlowInfoID(edgeID)
+	for _, edge := range g.Edges {
 
 		d.AddEdge(
 			outNode(edge.From),
 			inNode(edge.To),
-			models.Cost(edge.Cost),
-			infoID,
-			edge.Capacity,
+			1,
+			1,
 			models.TypeMove,
 		)
 
 		d.AddEdge(
 			outNode(edge.To),
 			inNode(edge.From),
-			models.Cost(edge.Cost),
-			infoID,
-			edge.Capacity,
+			1,
+			1,
 			models.TypeMove,
 		)
 	}

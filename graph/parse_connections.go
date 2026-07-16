@@ -6,13 +6,13 @@ import (
 	"strings"
 )
 
-func ParseConnections(rawData []byte, stations map[string]models.StationID) ([][]models.StationID, map[models.StationID][]models.StationID, error) {
-	connections := make([][]models.StationID, len(stations))
-	connMap := make(map[models.StationID][]models.StationID)
-	edges := make(map[[2]models.StationID]struct{})
+func ParseConnections(rawData []byte, stations map[string]models.StationID) ([][]models.GraphEdgeID, []models.GraphEdge, error) {
+	adjacency := make([][]models.GraphEdgeID, len(stations))
+	edges := make([]models.GraphEdge, 0)
+	seen := make(map[[2]models.StationID]struct{})
 
 	if len(rawData) == 0 {
-		return connections, connMap, fmt.Errorf("Error: No valid connections in input")
+		return nil, nil, fmt.Errorf("Error: No valid connections in input")
 	}
 
 	for _, conn := range strings.Split(string(rawData), "\n") {
@@ -43,14 +43,17 @@ func ParseConnections(rawData []byte, stations map[string]models.StationID) ([][
 			return nil, nil, fmt.Errorf("Error: Connection end not found - %v", end)
 		}
 
-		if _, exists := edges[[2]models.StationID{startID, endID}]; exists {
+		if _, exists := seen[[2]models.StationID{startID, endID}]; exists {
 			return nil, nil, fmt.Errorf("Error: Duplicate connection found between [%v - %v] ", start, end)
 		}
 
-		edges[[2]models.StationID{startID, endID}] = struct{}{}
-		connections[startID] = append(connections[startID], endID)
-		connMap[startID] = append(connMap[startID], endID)
+		seen[[2]models.StationID{startID, endID}] = struct{}{}
+
+		edgeID := models.GraphEdgeID(len(edges))
+		edges = append(edges, models.GraphEdge{From: startID, To: endID})
+		adjacency[startID] = append(adjacency[startID], edgeID)
+		adjacency[endID] = append(adjacency[endID], edgeID)
 
 	}
-	return connections, connMap, nil
+	return adjacency, edges, nil
 }

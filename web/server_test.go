@@ -42,9 +42,9 @@ func TestGraphCoordinatesFollowDisplayMode(t *testing.T) {
 			{Name: "unused", X: 50, Y: 90},
 		},
 		Edges: []models.GraphEdge{
-			{From: 0, To: 1, Cost: 1, Capacity: 1},
-			{From: 1, To: 2, Cost: 1, Capacity: 1},
-			{From: 1, To: 3, Cost: 1, Capacity: 1},
+			{From: 0, To: 1},
+			{From: 1, To: 2},
+			{From: 1, To: 3},
 		},
 		Adjacency:  [][]models.GraphEdgeID{{0}, {0, 1, 2}, {1}, {2}},
 		StationMap: map[string]models.StationID{"start": 0, "middle": 1, "end": 2, "unused": 3},
@@ -183,8 +183,8 @@ func TestTEGGraphUsesFixedSizeTimeLayers(t *testing.T) {
 					{Name: "end", X: 8, Y: 0},
 				},
 				Edges: []models.GraphEdge{
-					{From: 0, To: 1, Cost: 1, Capacity: 1},
-					{From: 1, To: 2, Cost: 1, Capacity: 1},
+					{From: 0, To: 1},
+					{From: 1, To: 2},
 				},
 				Adjacency:  [][]models.GraphEdgeID{{0}, {0, 1}, {1}},
 				StationMap: map[string]models.StationID{"start": 0, "middle": 1, "end": 2},
@@ -272,7 +272,7 @@ func TestBuildTEGTurnsUsesPathLayers(t *testing.T) {
 			End:   "end",
 			Graph: models.Graph{
 				Stations:   []models.Station{{Name: "start"}, {Name: "end"}},
-				Edges:      []models.GraphEdge{{From: 0, To: 1, Cost: 1, Capacity: 1}},
+				Edges:      []models.GraphEdge{{From: 0, To: 1}},
 				StationMap: map[string]models.StationID{"start": 0, "end": 1},
 			},
 		},
@@ -303,7 +303,7 @@ func TestBuildTEGTurnsAnimatesStartWaits(t *testing.T) {
 			Mode:  "teg",
 			Graph: models.Graph{
 				Stations:   []models.Station{{Name: "start"}, {Name: "end"}},
-				Edges:      []models.GraphEdge{{From: 0, To: 1, Cost: 1, Capacity: 1}},
+				Edges:      []models.GraphEdge{{From: 0, To: 1}},
 				StationMap: map[string]models.StationID{"start": 0, "end": 1},
 			},
 		},
@@ -333,7 +333,7 @@ func TestBuildNormalTurnsUsesUnitJourney(t *testing.T) {
 			Start: "start",
 			Graph: models.Graph{
 				Stations:   []models.Station{{Name: "start"}, {Name: "end"}},
-				Edges:      []models.GraphEdge{{From: 0, To: 1, Cost: 1, Capacity: 1}},
+				Edges:      []models.GraphEdge{{From: 0, To: 1}},
 				StationMap: map[string]models.StationID{"start": 0, "end": 1},
 			},
 		},

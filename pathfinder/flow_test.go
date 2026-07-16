@@ -44,7 +44,7 @@ func TestNewDinicInitializesGraphState(t *testing.T) {
 
 func TestDinicAddEdgeAddsForwardAndReverseEdges(t *testing.T) {
 	d := NewDinic(2)
-	d.AddEdge(0, 1, 5, 7, 2, models.TypeMove)
+	d.AddEdge(0, 1, 5, 2, models.TypeMove)
 
 	if len(d.Graph[0]) != 1 || len(d.Graph[1]) != 1 {
 		t.Fatalf("edge counts = %d, %d; want 1, 1", len(d.Graph[0]), len(d.Graph[1]))
@@ -52,14 +52,14 @@ func TestDinicAddEdgeAddsForwardAndReverseEdges(t *testing.T) {
 
 	forward := d.Graph[0][0]
 	reverse := d.Graph[1][0]
-	if forward.To != 1 || forward.ReverseIndex != 0 || forward.Capacity != 2 || forward.OriginalCap != 2 || forward.Cost != 5 || forward.InfoID != 7 || forward.Type != models.TypeMove {
+	if forward.To != 1 || forward.ReverseIndex != 0 || forward.Capacity != 2 || forward.OriginalCap != 2 || forward.Cost != 5 || forward.Type != models.TypeMove {
 		t.Fatalf("forward edge = %#v, want populated edge to 1", forward)
 	}
 	if reverse.To != 0 || reverse.ReverseIndex != 0 || reverse.Capacity != 0 || reverse.Cost != -5 {
 		t.Fatalf("reverse edge = %#v, want zero-capacity reverse edge to 0", reverse)
 	}
 
-	d.AddEdge(0, 1, 1, 0, 0, models.TypeMove)
+	d.AddEdge(0, 1, 1, 0, models.TypeMove)
 	if len(d.Graph[0]) != 1 || len(d.Graph[1]) != 1 {
 		t.Fatalf("zero-capacity AddEdge changed edge counts to %d, %d", len(d.Graph[0]), len(d.Graph[1]))
 	}
@@ -67,8 +67,8 @@ func TestDinicAddEdgeAddsForwardAndReverseEdges(t *testing.T) {
 
 func TestDinicBuildLevelsIgnoresSaturatedEdges(t *testing.T) {
 	d := NewDinic(3)
-	d.AddEdge(0, 1, 0, 0, 1, models.TypeMove)
-	d.AddEdge(1, 2, 0, 0, 1, models.TypeMove)
+	d.AddEdge(0, 1, 0, 1, models.TypeMove)
+	d.AddEdge(1, 2, 0, 1, models.TypeMove)
 	d.Graph[0][0].Capacity = 0
 
 	if d.buildLevels(0, 2) {
@@ -81,8 +81,8 @@ func TestDinicBuildLevelsIgnoresSaturatedEdges(t *testing.T) {
 
 func TestDinicPushFlowSendsBottleneckCapacity(t *testing.T) {
 	d := NewDinic(3)
-	d.AddEdge(0, 1, 0, 0, 2, models.TypeMove)
-	d.AddEdge(1, 2, 0, 0, 1, models.TypeMove)
+	d.AddEdge(0, 1, 0, 2, models.TypeMove)
+	d.AddEdge(1, 2, 0, 1, models.TypeMove)
 
 	if !d.buildLevels(0, 2) {
 		t.Fatal("buildLevels() = false, want true")
@@ -102,10 +102,10 @@ func TestDinicPushFlowSendsBottleneckCapacity(t *testing.T) {
 
 func TestDinicMaxFlowFindsTwoDisjointPaths(t *testing.T) {
 	d := NewDinic(4)
-	d.AddEdge(0, 1, 0, 0, 1, models.TypeMove)
-	d.AddEdge(1, 3, 0, 0, 1, models.TypeMove)
-	d.AddEdge(0, 2, 0, 0, 1, models.TypeMove)
-	d.AddEdge(2, 3, 0, 0, 1, models.TypeMove)
+	d.AddEdge(0, 1, 0, 1, models.TypeMove)
+	d.AddEdge(1, 3, 0, 1, models.TypeMove)
+	d.AddEdge(0, 2, 0, 1, models.TypeMove)
+	d.AddEdge(2, 3, 0, 1, models.TypeMove)
 
 	got := d.MaxFlow(0, 3)
 	if got != 2 || d.Max != 2 {
@@ -177,18 +177,18 @@ func TestNewMinCostMaxFlowInitializesGraphState(t *testing.T) {
 
 func TestMinCostMaxFlowAddEdgeAddsForwardAndReverseEdges(t *testing.T) {
 	m := newMinCostMaxFlow(2)
-	m.AddEdge(0, 1, 4, 9, 3, models.TypeMove)
+	m.AddEdge(0, 1, 4, 3, models.TypeMove)
 
 	forward := m.Graph[0][0]
 	reverse := m.Graph[1][0]
-	if forward.To != 1 || forward.ReverseIndex != 0 || forward.Capacity != 3 || forward.OriginalCap != 3 || forward.Cost != 4 || forward.InfoID != 9 || forward.Type != models.TypeMove {
+	if forward.To != 1 || forward.ReverseIndex != 0 || forward.Capacity != 3 || forward.OriginalCap != 3 || forward.Cost != 4 || forward.Type != models.TypeMove {
 		t.Fatalf("forward edge = %#v, want populated edge to 1", forward)
 	}
 	if reverse.To != 0 || reverse.ReverseIndex != 0 || reverse.Capacity != 0 || reverse.Cost != -4 {
 		t.Fatalf("reverse edge = %#v, want zero-capacity reverse edge to 0", reverse)
 	}
 
-	m.AddEdge(0, 1, 1, 0, 0, models.TypeMove)
+	m.AddEdge(0, 1, 1, 0, models.TypeMove)
 	if len(m.Graph[0]) != 1 || len(m.Graph[1]) != 1 {
 		t.Fatalf("zero-capacity AddEdge changed edge counts to %d, %d", len(m.Graph[0]), len(m.Graph[1]))
 	}
@@ -196,10 +196,10 @@ func TestMinCostMaxFlowAddEdgeAddsForwardAndReverseEdges(t *testing.T) {
 
 func TestMinCostMaxFlowDijkstraFindsCheapestResidualPath(t *testing.T) {
 	m := newMinCostMaxFlow(4)
-	m.AddEdge(0, 1, 5, 0, 1, models.TypeMove)
-	m.AddEdge(0, 2, 1, 0, 1, models.TypeMove)
-	m.AddEdge(2, 1, 1, 0, 1, models.TypeMove)
-	m.AddEdge(1, 3, 1, 0, 1, models.TypeMove)
+	m.AddEdge(0, 1, 5, 1, models.TypeMove)
+	m.AddEdge(0, 2, 1, 1, models.TypeMove)
+	m.AddEdge(2, 1, 1, 1, models.TypeMove)
+	m.AddEdge(1, 3, 1, 1, models.TypeMove)
 
 	if !m.Dijkstra(0, 3) {
 		t.Fatal("Dijkstra() = false, want true")
@@ -224,10 +224,10 @@ func TestMinCostMaxFlowRunFlowSendsAvailableFlow(t *testing.T) {
 	m := newMinCostMaxFlow(4)
 	m.Source = 0
 	m.Sink = 3
-	m.AddEdge(0, 1, 1, 0, 2, models.TypeMove)
-	m.AddEdge(1, 3, 1, 0, 1, models.TypeMove)
-	m.AddEdge(0, 2, 1, 0, 1, models.TypeMove)
-	m.AddEdge(2, 3, 1, 0, 1, models.TypeMove)
+	m.AddEdge(0, 1, 1, 2, models.TypeMove)
+	m.AddEdge(1, 3, 1, 1, models.TypeMove)
+	m.AddEdge(0, 2, 1, 1, models.TypeMove)
+	m.AddEdge(2, 3, 1, 1, models.TypeMove)
 
 	got := m.RunFlow(3)
 	if got != 2 {
@@ -399,17 +399,17 @@ func TestExtractUsedTEGPathsPreservesTimeLayers(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			d := NewDinic(int(sink + 1))
 			startNode := inTimeExpandedNode(start, 0, layerSize)
-			d.AddEdge(source, startNode, 0, 0, 1, models.TypeStart)
+			d.AddEdge(source, startNode, 0, 1, models.TypeStart)
 
 			for _, tr := range tt.transitions {
 				from := inTimeExpandedNode(tr.fromStation, tr.fromTime, layerSize)
 				to := inTimeExpandedNode(tr.toStation, tr.toTime, layerSize)
-				d.AddEdge(from, to, models.Cost(tr.toTime-tr.fromTime), 0, 1, tr.edgeType)
+				d.AddEdge(from, to, models.Cost(tr.toTime-tr.fromTime), 1, tr.edgeType)
 			}
 
 			last := tt.transitions[len(tt.transitions)-1]
 			endNode := inTimeExpandedNode(last.toStation, last.toTime, layerSize)
-			d.AddEdge(endNode, sink, 0, 0, 1, models.TypeEnd)
+			d.AddEdge(endNode, sink, 0, 1, models.TypeEnd)
 
 			if flow := d.MaxFlow(source, sink); flow != 1 {
 				t.Fatalf("MaxFlow() = %d, want 1", flow)
@@ -472,8 +472,8 @@ func linearFlowGraph() models.Graph {
 			{Name: "c", Capacity: models.InfiniteCapacity},
 		},
 		Edges: []models.GraphEdge{
-			{From: 0, To: 1, Cost: 1, Capacity: 1},
-			{From: 1, To: 2, Cost: 1, Capacity: 1},
+			{From: 0, To: 1},
+			{From: 1, To: 2},
 		},
 		Adjacency: [][]models.GraphEdgeID{{0}, {0, 1}, {1}},
 		StationMap: map[string]models.StationID{
@@ -481,7 +481,7 @@ func linearFlowGraph() models.Graph {
 			"b": 1,
 			"c": 2,
 		},
-		DistanceFromStart: []uint32{0, 1, 2},
+		ShortestPath: 2,
 	}
 }
 

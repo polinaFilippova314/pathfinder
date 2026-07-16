@@ -5,7 +5,6 @@ import (
 	"math"
 	"pathfinder/models"
 	"pathfinder/pathfinder"
-	"runtime"
 )
 
 func Create(rawData [][]byte, startName string, endName string) (models.Graph, error) {
@@ -22,21 +21,23 @@ func Create(rawData [][]byte, startName string, endName string) (models.Graph, e
 	g.Stations[start].Capacity = models.InfiniteCapacity
 	g.Stations[end].Capacity = models.InfiniteCapacity
 
-	g.DistanceFromStart, err = pathfinder.BFS(start, end, g)
+	distanceFromStart, err := pathfinder.BFS(start, end, g)
 	if err != nil {
 		return g, err
 	}
 
-	g.DistanceToEnd, err = pathfinder.BFS(end, start, g)
+	distanceToEnd, err := pathfinder.BFS(end, start, g)
 	if err != nil {
 		return g, err
 	}
-	err = checkPathExists(start, end, g)
+	err = checkPathExists(start, end, g, distanceFromStart)
 	if err != nil {
 		return g, err
 	}
 
-	newGraph, err := pruneStations(g)
+	g.ShortestPath = distanceFromStart[end]
+
+	newGraph, err := pruneStations(g, distanceFromStart, distanceToEnd)
 	if err != nil {
 		return g, err
 	}
@@ -70,41 +71,21 @@ func initializeGraph(rawData [][]byte) (models.Graph, error) {
 	}
 	graph.StationMap = stationMap
 
-	connections, connMap, err := ParseConnections(rawData[1], graph.StationMap)
-	if err != nil {
-		return graph, err
-	}
-	graph.ConnectionMap = connMap
-	graph.Connections = connections
-
-	edges, adjacency, err := parseEdges(graph.Connections, graph.Stations)
+	adjacency, edges, err := ParseConnections(rawData[1], graph.StationMap)
 	if err != nil {
 		return graph, err
 	}
 	graph.Adjacency = adjacency
 	graph.Edges = edges
+
 	return graph, nil
 }
 
 func finalizeGraph(g models.Graph) (models.Graph, error) {
-
-	coordMap, err := ParseCoordinates(g.Stations)
+	_, err := ParseCoordinates(g.Stations)
 	if err != nil {
 		return g, err
 	}
-	g.CoordinateMap = coordMap
-
-	g.Edges, g.Adjacency = nil, nil
-	runtime.GC()
-
-	edges, adjacency, err := parseEdges(g.Connections, g.Stations)
-	if err != nil {
-		return g, err
-	}
-
-	g.Adjacency = adjacency
-	g.Edges = edges
-
 	return g, nil
 }
 
@@ -120,8 +101,8 @@ func checkStationsExist(startString string, endString string, g models.Graph) (m
 	return start, end, nil
 }
 
-func checkPathExists(start models.StationID, end models.StationID, g models.Graph) error {
-	if g.DistanceFromStart[end] == math.MaxUint32 {
+func checkPathExists(start models.StationID, end models.StationID, g models.Graph, distanceFromStart []uint32) error {
+	if distanceFromStart[end] == math.MaxUint32 {
 		return fmt.Errorf("Error: No path between start and end stations %v - %v", g.Stations[start].Name, g.Stations[end].Name)
 	}
 	return nil

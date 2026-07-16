@@ -45,6 +45,7 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 				case models.TypeWait:
 					path = append(path, currentStation)
 				case models.TypeMove:
+
 					path = append(path, nextStation)
 				}
 
@@ -55,7 +56,7 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 			}
 
 			if !found {
-				return nil, fmt.Errorf("Error: Something wrong when extracting paths - %v", mode)
+				return nil, fmt.Errorf("Error: Something wrong when extracting paths - %v", nextStation)
 			}
 		}
 

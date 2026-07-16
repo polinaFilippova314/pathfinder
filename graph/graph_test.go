@@ -31,32 +31,10 @@ func TestCreateValidDataBuildsGraph(t *testing.T) {
 		t.Fatalf("StationMap = %#v, want %#v", got.StationMap, wantStationMap)
 	}
 
-	wantCoordinateMap := map[models.Coordinate]models.StationID{
-		{X: 1, Y: 2}: 0,
-		{X: 3, Y: 4}: 1,
-		{X: 5, Y: 6}: 2,
-	}
-	if !reflect.DeepEqual(got.CoordinateMap, wantCoordinateMap) {
-		t.Fatalf("CoordinateMap = %#v, want %#v", got.CoordinateMap, wantCoordinateMap)
-	}
-
-	wantConnections := [][]models.StationID{{1, 2}, {2}, nil}
-	if !reflect.DeepEqual(got.Connections, wantConnections) {
-		t.Fatalf("Connections = %#v, want %#v", got.Connections, wantConnections)
-	}
-
-	wantConnectionMap := map[models.StationID][]models.StationID{
-		0: {1, 2},
-		1: {2},
-	}
-	if !reflect.DeepEqual(got.ConnectionMap, wantConnectionMap) {
-		t.Fatalf("ConnectionMap = %#v, want %#v", got.ConnectionMap, wantConnectionMap)
-	}
-
 	wantEdges := []models.GraphEdge{
-		{From: 0, To: 1, Cost: 1, Capacity: 1},
-		{From: 0, To: 2, Cost: 1, Capacity: 1},
-		{From: 1, To: 2, Cost: 1, Capacity: 1},
+		{From: 0, To: 1},
+		{From: 0, To: 2},
+		{From: 1, To: 2},
 	}
 	if !reflect.DeepEqual(got.Edges, wantEdges) {
 		t.Fatalf("Edges = %#v, want %#v", got.Edges, wantEdges)
@@ -65,22 +43,6 @@ func TestCreateValidDataBuildsGraph(t *testing.T) {
 	wantAdjacency := [][]models.GraphEdgeID{{0, 1}, {0, 2}, {1, 2}}
 	if !reflect.DeepEqual(got.Adjacency, wantAdjacency) {
 		t.Fatalf("Adjacency = %#v, want %#v", got.Adjacency, wantAdjacency)
-	}
-}
-
-func TestCreateBuildsUnitCostEdges(t *testing.T) {
-	rawData := [][]byte{
-		[]byte("a, 0, 0\nb, 3, 4"),
-		[]byte("a-b"),
-	}
-
-	got, err := Create(rawData, "a", "b")
-	if err != nil {
-		t.Fatalf("Create() error = %v, want nil", err)
-	}
-
-	if cost := got.Edges[0].Cost; cost != 1 {
-		t.Fatalf("edge cost = %d, want 1", cost)
 	}
 }
 
@@ -231,43 +193,40 @@ func TestParseCoordinatesRejectsDuplicateCoordinates(t *testing.T) {
 func TestParseConnectionsValidData(t *testing.T) {
 	stationMap := map[string]models.StationID{"a": 0, "b": 1, "c": 2}
 
-	gotConnections, gotConnectionMap, err := parseConnectionsNoPanic(t, []byte("a-b\na-c\nb-c\n"), stationMap)
+	gotAdjacency, gotEdges, err := parseConnectionsNoPanic(t, []byte("a-b\na-c\nb-c\n"), stationMap)
 	if err != nil {
 		t.Fatalf("parseConnections() error = %v, want nil", err)
 	}
 
-	wantConnections := [][]models.StationID{{1, 2}, {2}, nil}
-	if !reflect.DeepEqual(gotConnections, wantConnections) {
-		t.Fatalf("connections = %#v, want %#v", gotConnections, wantConnections)
+	wantAdjacency := [][]models.GraphEdgeID{{0, 1}, {0, 2}, {1, 2}}
+	if !reflect.DeepEqual(gotAdjacency, wantAdjacency) {
+		t.Fatalf("adjacency = %#v, want %#v", gotAdjacency, wantAdjacency)
 	}
-
-	wantConnectionMap := map[models.StationID][]models.StationID{
-		0: {1, 2},
-		1: {2},
+	wantEdges := []models.GraphEdge{
+		{From: 0, To: 1},
+		{From: 0, To: 2},
+		{From: 1, To: 2},
 	}
-	if !reflect.DeepEqual(gotConnectionMap, wantConnectionMap) {
-		t.Fatalf("connectionMap = %#v, want %#v", gotConnectionMap, wantConnectionMap)
+	if !reflect.DeepEqual(gotEdges, wantEdges) {
+		t.Fatalf("edges = %#v, want %#v", gotEdges, wantEdges)
 	}
 }
 
 func TestParseConnectionsNormalizesReversedNames(t *testing.T) {
 	stationMap := map[string]models.StationID{"z": 0, "a": 1}
 
-	gotConnections, gotConnectionMap, err := parseConnectionsNoPanic(t, []byte("z-a\n"), stationMap)
+	gotAdjacency, gotEdges, err := parseConnectionsNoPanic(t, []byte("z-a\n"), stationMap)
 	if err != nil {
 		t.Fatalf("parseConnections() error = %v, want nil", err)
 	}
 
-	wantConnections := [][]models.StationID{nil, {0}}
-	if !reflect.DeepEqual(gotConnections, wantConnections) {
-		t.Fatalf("connections = %#v, want %#v", gotConnections, wantConnections)
+	wantAdjacency := [][]models.GraphEdgeID{{0}, {0}}
+	if !reflect.DeepEqual(gotAdjacency, wantAdjacency) {
+		t.Fatalf("adjacency = %#v, want %#v", gotAdjacency, wantAdjacency)
 	}
-
-	wantConnectionMap := map[models.StationID][]models.StationID{
-		1: {0},
-	}
-	if !reflect.DeepEqual(gotConnectionMap, wantConnectionMap) {
-		t.Fatalf("connectionMap = %#v, want %#v", gotConnectionMap, wantConnectionMap)
+	wantEdges := []models.GraphEdge{{From: 1, To: 0}}
+	if !reflect.DeepEqual(gotEdges, wantEdges) {
+		t.Fatalf("edges = %#v, want %#v", gotEdges, wantEdges)
 	}
 }
 
@@ -336,66 +295,6 @@ func TestParseConnectionsInvalidData(t *testing.T) {
 	}
 }
 
-func TestParseEdgesBuildsSharedUndirectedAdjacency(t *testing.T) {
-	stations := []models.Station{
-		{Name: "a", X: 0, Y: 0, Capacity: 1},
-		{Name: "b", X: 1, Y: 0, Capacity: 1},
-		{Name: "c", X: 2, Y: 0, Capacity: 1},
-	}
-	connections := [][]models.StationID{{1}, nil, nil}
-
-	gotEdges, gotAdjacency, err := parseEdges(connections, stations)
-	if err != nil {
-		t.Fatalf("parseEdges() error = %v, want nil", err)
-	}
-
-	wantEdges := []models.GraphEdge{
-		{From: 0, To: 1, Cost: 1, Capacity: 1},
-	}
-	if !reflect.DeepEqual(gotEdges, wantEdges) {
-		t.Fatalf("edges = %#v, want %#v", gotEdges, wantEdges)
-	}
-
-	wantAdjacency := [][]models.GraphEdgeID{{0}, {0}, {}}
-	if !reflect.DeepEqual(gotAdjacency, wantAdjacency) {
-		t.Fatalf("adjacency = %#v, want %#v", gotAdjacency, wantAdjacency)
-	}
-}
-
-func TestParseEdgesAlwaysUsesUnitCost(t *testing.T) {
-	stations := []models.Station{
-		{Name: "a", X: 0, Y: 0, Capacity: 1},
-		{Name: "b", X: 1, Y: 1, Capacity: 1},
-	}
-	connections := [][]models.StationID{{1}, nil}
-
-	edges, _, err := parseEdges(connections, stations)
-	if err != nil {
-		t.Fatalf("parseEdges() error = %v, want nil", err)
-	}
-	if cost := edges[0].Cost; cost != 1 {
-		t.Fatalf("edge cost = %d, want 1", cost)
-	}
-}
-
-func TestParseEdgesKeepsDisconnectedStations(t *testing.T) {
-	stations := []models.Station{
-		{Name: "a", X: 0, Y: 0, Capacity: 1},
-		{Name: "b", X: 1, Y: 0, Capacity: 1},
-		{Name: "c", X: 2, Y: 0, Capacity: 1},
-	}
-	connections := [][]models.StationID{{1}, nil, nil}
-
-	_, gotAdjacency, err := parseEdges(connections, stations)
-	if err != nil {
-		t.Fatalf("parseEdges() error = %v, want nil", err)
-	}
-
-	if len(gotAdjacency[2]) != 0 {
-		t.Fatalf("adjacency[2] = %#v, want no edges for disconnected station", gotAdjacency[2])
-	}
-}
-
 func requireError(t *testing.T, fn func() error) {
 	t.Helper()
 
@@ -422,7 +321,7 @@ func createNoPanic(t *testing.T, rawData [][]byte, startName string, endName str
 	return Create(rawData, startName, endName)
 }
 
-func parseConnectionsNoPanic(t *testing.T, rawData []byte, stations map[string]models.StationID) ([][]models.StationID, map[models.StationID][]models.StationID, error) {
+func parseConnectionsNoPanic(t *testing.T, rawData []byte, stations map[string]models.StationID) ([][]models.GraphEdgeID, []models.GraphEdge, error) {
 	t.Helper()
 
 	defer func() {
@@ -516,36 +415,6 @@ func TestInitializeGraphBuildsUnfinalizedGraph(t *testing.T) {
 	if len(got.Edges) != 1 || got.Edges[0].From != 0 || got.Edges[0].To != 1 {
 		t.Fatalf("Edges = %#v, want one edge from 0 to 1", got.Edges)
 	}
-	if got.CoordinateMap != nil {
-		t.Fatalf("CoordinateMap = %#v, want nil before finalizeGraph", got.CoordinateMap)
-	}
-}
-
-func TestFinalizeGraphBuildsCoordinatesAndRebuildsEdges(t *testing.T) {
-	g := models.Graph{
-		Stations: []models.Station{
-			{Name: "a", X: 0, Y: 0, Capacity: 1},
-			{Name: "b", X: 3, Y: 4, Capacity: 1},
-		},
-		Connections: [][]models.StationID{{1}, nil},
-		Edges:       []models.GraphEdge{{From: 1, To: 0, Cost: 99, Capacity: 9}},
-		Adjacency:   [][]models.GraphEdgeID{{0}, {0}},
-	}
-
-	got, err := finalizeGraph(g)
-	if err != nil {
-		t.Fatalf("finalizeGraph() error = %v, want nil", err)
-	}
-
-	wantCoordinates := map[models.Coordinate]models.StationID{{X: 0, Y: 0}: 0, {X: 3, Y: 4}: 1}
-	if !reflect.DeepEqual(got.CoordinateMap, wantCoordinates) {
-		t.Fatalf("CoordinateMap = %#v, want %#v", got.CoordinateMap, wantCoordinates)
-	}
-
-	wantEdges := []models.GraphEdge{{From: 0, To: 1, Cost: 1, Capacity: 1}}
-	if !reflect.DeepEqual(got.Edges, wantEdges) {
-		t.Fatalf("Edges = %#v, want rebuilt edges %#v", got.Edges, wantEdges)
-	}
 }
 
 func TestBuildStationMapMapsStationNames(t *testing.T) {
@@ -599,32 +468,16 @@ func TestCheckStationsExistReturnsIDs(t *testing.T) {
 }
 
 func TestCheckPathExists(t *testing.T) {
-	g := models.Graph{DistanceFromStart: []uint32{0, 1}}
-	if err := checkPathExists(0, 1, g); err != nil {
+	g := models.Graph{Stations: []models.Station{{Name: "start"}, {Name: "end"}}}
+	distances := []uint32{0, 1}
+	if err := checkPathExists(0, 1, g, distances); err != nil {
 		t.Fatalf("checkPathExists() error = %v, want nil", err)
 	}
 
-	g.DistanceFromStart[1] = ^uint32(0)
+	distances[1] = ^uint32(0)
 	requireErrorContains(t, "No path between start and end", func() error {
-		return checkPathExists(0, 1, g)
+		return checkPathExists(0, 1, g, distances)
 	})
-}
-
-func TestRelevantNodeRequiresReachabilityFromBothDirections(t *testing.T) {
-	g := models.Graph{
-		DistanceFromStart: []uint32{0, ^uint32(0), 2},
-		DistanceToEnd:     []uint32{2, 1, ^uint32(0)},
-	}
-
-	if !relevantNode(g, 0) {
-		t.Fatal("relevantNode() = false, want true for station reachable from both directions")
-	}
-	if relevantNode(g, 1) {
-		t.Fatal("relevantNode() = true, want false when station is unreachable from start")
-	}
-	if relevantNode(g, 2) {
-		t.Fatal("relevantNode() = true, want false when station cannot reach end")
-	}
 }
 
 func TestPruneStationsRemovesUnreachableStationsAndRemapsConnections(t *testing.T) {
@@ -635,12 +488,17 @@ func TestPruneStationsRemovesUnreachableStationsAndRemapsConnections(t *testing.
 			{Name: "c", Capacity: 1},
 			{Name: "d", Capacity: 1},
 		},
-		Connections:       [][]models.StationID{{1, 2}, {3}, nil, nil},
-		DistanceFromStart: []uint32{0, 1, ^uint32(0), 2},
-		DistanceToEnd:     []uint32{1, 0, ^uint32(0), ^uint32(0)},
+		Edges: []models.GraphEdge{
+			{From: 0, To: 1},
+			{From: 0, To: 2},
+			{From: 1, To: 3},
+		},
+		Adjacency: [][]models.GraphEdgeID{{0, 1}, {0, 2}, {1}, {2}},
 	}
+	distanceFromStart := []uint32{0, 1, ^uint32(0), 2}
+	distanceToEnd := []uint32{1, 0, ^uint32(0), ^uint32(0)}
 
-	got, err := pruneStations(g)
+	got, err := pruneStations(g, distanceFromStart, distanceToEnd)
 	if err != nil {
 		t.Fatalf("pruneStations() error = %v, want nil", err)
 	}
@@ -653,14 +511,13 @@ func TestPruneStationsRemovesUnreachableStationsAndRemapsConnections(t *testing.
 		t.Fatalf("Stations = %#v, want %#v", got.Stations, wantStations)
 	}
 
-	wantConnections := [][]models.StationID{{1}, nil}
-	if !reflect.DeepEqual(got.Connections, wantConnections) {
-		t.Fatalf("Connections = %#v, want %#v", got.Connections, wantConnections)
+	wantEdges := []models.GraphEdge{{From: 0, To: 1}}
+	if !reflect.DeepEqual(got.Edges, wantEdges) {
+		t.Fatalf("Edges = %#v, want %#v", got.Edges, wantEdges)
 	}
-
-	wantConnectionMap := map[models.StationID][]models.StationID{0: {1}}
-	if !reflect.DeepEqual(got.ConnectionMap, wantConnectionMap) {
-		t.Fatalf("ConnectionMap = %#v, want %#v", got.ConnectionMap, wantConnectionMap)
+	wantAdjacency := [][]models.GraphEdgeID{{0}, {0}}
+	if !reflect.DeepEqual(got.Adjacency, wantAdjacency) {
+		t.Fatalf("Adjacency = %#v, want %#v", got.Adjacency, wantAdjacency)
 	}
 
 	wantStationMap := map[string]models.StationID{"a": 0, "b": 1}

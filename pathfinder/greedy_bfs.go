@@ -6,37 +6,36 @@ import (
 	"time"
 )
 
-func GreedyBFS(start string, end string, graph models.Graph, bfsEdgeMap map[models.StationID][]models.StationID) (time.Duration, []models.Path, error) {
+func GreedyBFS(start string, end string, graph models.Graph) (time.Duration, []models.Path, error) {
 	if start == end {
 		return 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
 	}
 
 	startTime := time.Now()
-	usedEdges := make(map[[2]models.StationID]bool)
+
+	usedEdges := make([]bool, len(graph.Edges))
 	result := []models.Path{}
 	visitedLocal := make([]bool, len(graph.Stations))
 	cameFrom := make([]models.StationID, len(graph.Stations))
+	cameFromEdge := make([]models.GraphEdgeID, len(graph.Stations))
 
 	var err error
 	for {
 		tempResult := models.Path{}
-		tempResult, err = defaultBFS(start, end, graph, usedEdges, visitedLocal, cameFrom, bfsEdgeMap)
+		tempResult, err = defaultBFS(start, end, graph, usedEdges, visitedLocal, cameFrom, cameFromEdge)
 		if err != nil {
 			break
 		}
 
 		result = append(result, tempResult)
-		for i := 0; i < len(tempResult)-1; i++ {
-			usedEdges[[2]models.StationID{tempResult[i], tempResult[i+1]}] = true
-			usedEdges[[2]models.StationID{tempResult[i+1], tempResult[i]}] = true
-		}
+
 	}
 	if len(result) == 0 {
 		return 0, nil, err
 	}
 	return time.Since(startTime), result, nil
 }
-func defaultBFS(start string, end string, graph models.Graph, usedEdges map[[2]models.StationID]bool, visitedLocal []bool, cameFrom []models.StationID, bfsEdgeMap map[models.StationID][]models.StationID) (models.Path, error) {
+func defaultBFS(start string, end string, graph models.Graph, usedEdges []bool, visitedLocal []bool, cameFrom []models.StationID, cameFromEdge []models.GraphEdgeID) (models.Path, error) {
 	path := models.Path{}
 	var startID models.StationID
 	var endID models.StationID
@@ -51,6 +50,7 @@ func defaultBFS(start string, end string, graph models.Graph, usedEdges map[[2]m
 	queue := []models.StationID{startID}
 	clear(visitedLocal)
 	clear(cameFrom)
+	clear(cameFromEdge)
 	visitedLocal[startID] = true
 
 	//search for path
@@ -58,14 +58,30 @@ outer:
 	for len(queue) != 0 {
 		current := queue[0]
 		queue = queue[1:]
-		for _, v := range bfsEdgeMap[current] {
-			if visitedLocal[v] || usedEdges[[2]models.StationID{current, v}] {
+		for _, v := range graph.Adjacency[current] {
+			if usedEdges[v] {
 				continue
 			}
-			visitedLocal[v] = true
-			cameFrom[v] = current
-			queue = append(queue, v)
-			if v == endID {
+
+			var next models.StationID
+			edge := graph.Edges[v]
+
+			if current == edge.From {
+				next = edge.To
+			} else if current == edge.To {
+				next = edge.From
+			} else {
+				return nil, fmt.Errorf("Error: adjacency edge %d is not connected to station %d", v, current)
+			}
+
+			if visitedLocal[next] {
+				continue
+			}
+			visitedLocal[next] = true
+			cameFrom[next] = current
+			cameFromEdge[next] = v
+			queue = append(queue, next)
+			if next == endID {
 				found = true
 				break outer
 			}
@@ -78,6 +94,7 @@ outer:
 	}
 	for current != startID {
 		path = append(path, current)
+		usedEdges[cameFromEdge[current]] = true
 		current = cameFrom[current]
 	}
 	path = append(path, startID)
@@ -87,16 +104,4 @@ outer:
 	}
 
 	return path, nil
-}
-
-func BuildBFSEdges(g models.Graph) map[models.StationID][]models.StationID {
-	bfsEdgeMap := make(map[models.StationID][]models.StationID)
-	for k, edges := range g.ConnectionMap {
-		bfsEdgeMap[k] = append(bfsEdgeMap[k], edges...)
-		for _, edge := range edges {
-			bfsEdgeMap[edge] = append(bfsEdgeMap[edge], k)
-		}
-	}
-
-	return bfsEdgeMap
 }

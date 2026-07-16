@@ -665,8 +665,7 @@ func (app *Application) serverPathfinder() (models.Time, string, error) {
 	case "dinic":
 		_, paths, err = pathfinder.FindDinicPaths(app.Cfg.Graph, app.Cfg.Start, app.Cfg.End, app.Cfg.Trains)
 	case "polinabfs":
-		bfsEdgeMap := pathfinder.BuildBFSEdges(networkGraph)
-		_, paths, err = pathfinder.GreedyBFS(app.Cfg.Start, app.Cfg.End, app.Cfg.Graph, bfsEdgeMap)
+		_, paths, err = pathfinder.GreedyBFS(app.Cfg.Start, app.Cfg.End, app.Cfg.Graph)
 	}
 	if err != nil {
 		return 0, "", err

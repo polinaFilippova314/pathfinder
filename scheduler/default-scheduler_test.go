@@ -145,10 +145,8 @@ func schedulerTestGraph(stations []models.Station, paths []models.Path) models.G
 			edgeID := models.GraphEdgeID(len(edges))
 			edgesByPair[key] = edgeID
 			edges = append(edges, models.GraphEdge{
-				From:     from,
-				To:       to,
-				Cost:     1,
-				Capacity: 1,
+				From: from,
+				To:   to,
 			})
 			adjacency[from] = append(adjacency[from], edgeID)
 			adjacency[to] = append(adjacency[to], edgeID)

@@ -92,7 +92,7 @@ func TestBFSReturnsErrorForInvalidAdjacency(t *testing.T) {
 			{Name: "b"},
 		},
 		Edges: []models.GraphEdge{
-			{From: 1, To: 1, Cost: 1, Capacity: 1},
+			{From: 1, To: 1},
 		},
 		Adjacency: [][]models.GraphEdgeID{{0}, nil},
 	}
@@ -118,10 +118,8 @@ func bfsTestGraph(connections [][]models.StationID) models.Graph {
 		for _, to := range connections[i] {
 			edgeID := models.GraphEdgeID(len(edges))
 			edges = append(edges, models.GraphEdge{
-				From:     models.StationID(i),
-				To:       to,
-				Cost:     1,
-				Capacity: 1,
+				From: models.StationID(i),
+				To:   to,
 			})
 			adjacency[i] = append(adjacency[i], edgeID)
 			adjacency[to] = append(adjacency[to], edgeID)
@@ -129,10 +127,9 @@ func bfsTestGraph(connections [][]models.StationID) models.Graph {
 	}
 
 	return models.Graph{
-		Stations:    stations,
-		Edges:       edges,
-		Connections: connections,
-		Adjacency:   adjacency,
-		StationMap:  stationMap,
+		Stations:   stations,
+		Edges:      edges,
+		Adjacency:  adjacency,
+		StationMap: stationMap,
 	}
 }

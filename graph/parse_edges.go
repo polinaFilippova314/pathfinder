@@ -27,8 +27,6 @@ func parseEdges(connections [][]models.StationID, stations []models.Station) ([]
 			newEdge := models.GraphEdge{
 				From:     models.StationID(i),
 				To:       end,
-				Capacity: 1,
-				Cost:     1,
 			}
 			edges = append(edges, newEdge)
 			edgeID := models.GraphEdgeID(len(edges) - 1)

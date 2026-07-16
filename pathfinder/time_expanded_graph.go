@@ -17,17 +17,16 @@ func buildTimeExpandedGraph(g models.Graph, start, end models.StationID, horizon
 	d.Sink = sink
 	d.LayerSize = layerSize
 
-	d.AddEdge(source, inTimeExpandedNode(start, 0, layerSize), 0, 0, models.Capacity(trains), models.TypeStart)
+	d.AddEdge(source, inTimeExpandedNode(start, 0, layerSize), 0, models.Capacity(trains), models.TypeStart)
 
 	for time := models.Time(0); time <= horizon; time++ {
 
-		d.AddEdge(outTimeExpandedNode(end, time, layerSize), sink, 0, 0, models.Capacity(trains), models.TypeEnd)
+		d.AddEdge(outTimeExpandedNode(end, time, layerSize), sink, 0, models.Capacity(trains), models.TypeEnd)
 
 		for stationID, station := range g.Stations {
 			d.AddEdge(
 				inTimeExpandedNode(models.StationID(stationID), time, layerSize),
 				outTimeExpandedNode(models.StationID(stationID), time, layerSize),
-				0,
 				0,
 				station.Capacity,
 				models.TypeInternal,
@@ -37,33 +36,29 @@ func buildTimeExpandedGraph(g models.Graph, start, end models.StationID, horizon
 					outTimeExpandedNode(models.StationID(stationID), time, layerSize),
 					inTimeExpandedNode(models.StationID(stationID), time+1, layerSize),
 					0,
-					0,
 					station.Capacity,
 					models.TypeWait,
 				)
 			}
 		}
 
-		for edgeID, edge := range g.Edges {
-			infoID := models.FlowInfoID(edgeID)
-			arrivalTime := time + edge.Cost
+		for _, edge := range g.Edges {
+			arrivalTime := time + 1
 			if arrivalTime > horizon {
 				continue
 			}
 			d.AddEdge(
 				outTimeExpandedNode(edge.From, time, layerSize),
 				inTimeExpandedNode(edge.To, arrivalTime, layerSize),
-				models.Cost(edge.Cost),
-				infoID,
-				edge.Capacity,
+				1,
+				1,
 				models.TypeMove,
 			)
 			d.AddEdge(
 				outTimeExpandedNode(edge.To, time, layerSize),
 				inTimeExpandedNode(edge.From, arrivalTime, layerSize),
-				models.Cost(edge.Cost),
-				infoID,
-				edge.Capacity,
+				1,
+				1,
 				models.TypeMove,
 			)
 		}
@@ -112,7 +107,7 @@ func SolveTimeExpandedGraph(g models.Graph, start, end string, trains models.Tra
 	}
 
 	longest, _ := parsePaths(paths)
-	minPathLength := g.DistanceFromStart[endID]
+	minPathLength := g.ShortestPath
 	max := models.Time(calculateHorizon(maxFlow, trains, longest))
 	min := models.Time(calculateHorizon(maxFlow, trains, int(minPathLength)))
 

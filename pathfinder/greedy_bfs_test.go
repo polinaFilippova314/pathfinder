@@ -6,93 +6,32 @@ import (
 	"testing"
 )
 
-var case1 = models.Graph{
-	Stations: []models.Station{
-		{},
-		{Name: "1"},
-		{Name: "2"},
-		{Name: "3"},
-		{Name: "4"},
-	},
-	StationMap: map[string]models.StationID{"1": 1, "2": 2, "3": 3, "4": 4},
-	ConnectionMap: map[models.StationID][]models.StationID{
-		1: {2},
-		2: {3},
-		3: {4},
-	},
-}
+var case1 = greedyTestGraph(4, [][2]models.StationID{{1, 2}, {2, 3}, {3, 4}})
+var case2 = greedyTestGraph(2, [][2]models.StationID{{1, 2}})
+var case3 = greedyTestGraph(4, [][2]models.StationID{{1, 2}, {1, 3}, {2, 4}, {3, 4}})
+var case4 = greedyTestGraph(4, [][2]models.StationID{{1, 2}, {3, 4}})
+var case5 = greedyTestGraph(4, [][2]models.StationID{{1, 2}, {1, 4}, {2, 3}, {3, 1}})
+var case6 = greedyTestGraph(4, [][2]models.StationID{{1, 2}, {1, 3}, {3, 2}})
 
-var case2 = models.Graph{
-	Stations: []models.Station{
-		{},
-		{Name: "1"},
-		{Name: "2"},
-	},
-	StationMap: map[string]models.StationID{"1": 1, "2": 2},
-	ConnectionMap: map[models.StationID][]models.StationID{
-		1: {2},
-	},
-}
+func greedyTestGraph(size int, connections [][2]models.StationID) models.Graph {
+	stations := make([]models.Station, size+1)
+	stationMap := make(map[string]models.StationID, size)
+	edges := make([]models.GraphEdge, 0, len(connections))
+	adjacency := make([][]models.GraphEdgeID, size+1)
 
-var case3 = models.Graph{
-	Stations: []models.Station{
-		{},
-		{Name: "1"},
-		{Name: "2"},
-		{Name: "3"},
-		{Name: "4"},
-	},
-	StationMap: map[string]models.StationID{"1": 1, "2": 2, "3": 3, "4": 4},
-	ConnectionMap: map[models.StationID][]models.StationID{
-		1: {2, 3},
-		2: {4},
-		3: {4},
-	},
-}
+	for i := 1; i <= size; i++ {
+		name := fmt.Sprintf("%d", i)
+		stations[i] = models.Station{Name: name}
+		stationMap[name] = models.StationID(i)
+	}
+	for _, connection := range connections {
+		edgeID := models.GraphEdgeID(len(edges))
+		edges = append(edges, models.GraphEdge{From: connection[0], To: connection[1]})
+		adjacency[connection[0]] = append(adjacency[connection[0]], edgeID)
+		adjacency[connection[1]] = append(adjacency[connection[1]], edgeID)
+	}
 
-var case4 = models.Graph{
-	Stations: []models.Station{
-		{},
-		{Name: "1"},
-		{Name: "2"},
-		{Name: "3"},
-		{Name: "4"},
-	},
-	StationMap: map[string]models.StationID{"1": 1, "2": 2, "3": 3, "4": 4},
-	ConnectionMap: map[models.StationID][]models.StationID{
-		1: {2},
-		3: {4},
-	},
-}
-
-var case5 = models.Graph{
-	Stations: []models.Station{
-		{},
-		{Name: "1"},
-		{Name: "2"},
-		{Name: "3"},
-		{Name: "4"},
-	},
-	StationMap: map[string]models.StationID{"1": 1, "2": 2, "3": 3, "4": 4},
-	ConnectionMap: map[models.StationID][]models.StationID{
-		1: {2, 4},
-		2: {3},
-		3: {1},
-	},
-}
-var case6 = models.Graph{
-	Stations: []models.Station{
-		{},
-		{Name: "1"},
-		{Name: "2"},
-		{Name: "3"},
-		{Name: "4"},
-	},
-	StationMap: map[string]models.StationID{"1": 1, "2": 2, "3": 3, "4": 4},
-	ConnectionMap: map[models.StationID][]models.StationID{
-		1: {2, 3},
-		3: {2},
-	},
+	return models.Graph{Stations: stations, Edges: edges, Adjacency: adjacency, StationMap: stationMap}
 }
 
 func TestBFS(t *testing.T) {
@@ -155,10 +94,11 @@ func TestBFS(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			usedEdges := make(map[[2]models.StationID]bool)
+			usedEdges := make([]bool, len(tt.graph.Edges))
 			visitedLocal := make([]bool, len(tt.graph.Stations))
 			cameFrom := make([]models.StationID, len(tt.graph.Stations))
-			got, err := defaultBFS(tt.start, tt.end, tt.graph, usedEdges, visitedLocal, cameFrom, BuildBFSEdges(tt.graph))
+			cameFromEdge := make([]models.GraphEdgeID, len(tt.graph.Stations))
+			got, err := defaultBFS(tt.start, tt.end, tt.graph, usedEdges, visitedLocal, cameFrom, cameFromEdge)
 			if tt.wantErr && err == nil {
 				t.Errorf("expected error but got nil")
 			}
@@ -233,7 +173,7 @@ func TestFind(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, got, err := GreedyBFS(tt.start, tt.end, tt.graph, tt.graph.ConnectionMap)
+			_, got, err := GreedyBFS(tt.start, tt.end, tt.graph)
 			if tt.wantErr && err == nil {
 				t.Errorf("expected error but got nil")
 			}
@@ -249,30 +189,29 @@ func TestFind(t *testing.T) {
 
 func BenchmarkFind(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		GreedyBFS("1", "4", case3, case3.ConnectionMap)
+		GreedyBFS("1", "4", case3)
 	}
 }
 func generateLargeGraph(size int) models.Graph {
 	stations := make([]models.Station, size+1)
 	stationMap := make(map[string]models.StationID, size)
-	connectionMap := make(map[models.StationID][]models.StationID, size)
+	connections := make([][2]models.StationID, 0, size-1)
 
 	for i := 1; i <= size; i++ {
 		stations[i] = models.Station{Name: fmt.Sprintf("%d", i)}
 		stationMap[fmt.Sprintf("%d", i)] = models.StationID(i)
 		if i < size {
-			connectionMap[models.StationID(i)] = []models.StationID{models.StationID(i + 1)}
+			connections = append(connections, [2]models.StationID{models.StationID(i), models.StationID(i + 1)})
 		}
 	}
-	return models.Graph{
-		Stations:      stations,
-		StationMap:    stationMap,
-		ConnectionMap: connectionMap,
-	}
+	g := greedyTestGraph(size, connections)
+	g.Stations = stations
+	g.StationMap = stationMap
+	return g
 }
 func BenchmarkFindLarge(b *testing.B) {
 	g := generateLargeGraph(10000)
 	for i := 0; i < b.N; i++ {
-		GreedyBFS("1", "10000", g, g.ConnectionMap)
+		GreedyBFS("1", "10000", g)
 	}
 }

@@ -28,7 +28,7 @@ func newMinCostMaxFlow(count int) *MinCostMaxFlow {
 	}
 }
 
-func (m *MinCostMaxFlow) AddEdge(from, to models.FlowNodeID, cost models.Cost, infoID models.FlowInfoID, capacity models.Capacity, t models.EdgeType) {
+func (m *MinCostMaxFlow) AddEdge(from, to models.FlowNodeID, cost models.Cost, capacity models.Capacity, t models.EdgeType) {
 	if capacity <= 0 {
 		return
 	}
@@ -39,7 +39,6 @@ func (m *MinCostMaxFlow) AddEdge(from, to models.FlowNodeID, cost models.Cost, i
 		Capacity:     capacity,
 		Cost:         cost,
 		OriginalCap:  capacity,
-		InfoID:       infoID,
 		Type:         t,
 	}
 
@@ -60,37 +59,33 @@ func initMinCostMaxFlow(g models.Graph, start models.StationID, end models.Stati
 	m := newMinCostMaxFlow(len(g.Stations)*2 + 2)
 	m.Source = source
 	m.Sink = sink
-	m.AddEdge(source, inNode(start), 0, 0, trains, models.TypeStart)
-	m.AddEdge(outNode(end), sink, 0, 0, trains, models.TypeEnd)
+	m.AddEdge(source, inNode(start), 0, trains, models.TypeStart)
+	m.AddEdge(outNode(end), sink, 0, trains, models.TypeEnd)
 
 	for stationID, station := range g.Stations {
 		m.AddEdge(
 			inNode(models.StationID(stationID)),
 			outNode(models.StationID(stationID)),
 			0,
-			0,
 			station.Capacity,
 			models.TypeInternal,
 		)
 	}
 
-	for edgeID, edge := range g.Edges {
-		infoID := models.FlowInfoID(edgeID)
+	for _, edge := range g.Edges {
 
 		m.AddEdge(
 			outNode(edge.From),
 			inNode(edge.To),
-			models.Cost(edge.Cost),
-			infoID,
-			edge.Capacity,
+			1,
+			1,
 			models.TypeMove,
 		)
 		m.AddEdge(
 			outNode(edge.To),
 			inNode(edge.From),
-			models.Cost(edge.Cost),
-			infoID,
-			edge.Capacity,
+			1,
+			1,
 			models.TypeMove,
 		)
 	}
