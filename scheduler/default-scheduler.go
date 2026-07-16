@@ -71,7 +71,7 @@ func distributeIndexes(num int, distributedTrains []int) [][]int {
 	return result
 }
 
-func TEGTurns(paths []models.TimedPath, horizon models.Time, graph models.Graph) ([]models.Turn, error) {
+func TEGTurns(paths []models.Path, horizon models.Time, graph models.Graph) ([]models.Turn, error) {
 	if len(paths) == 0 {
 		return nil, fmt.Errorf("Error: No valid paths slice")
 	}
@@ -87,31 +87,28 @@ func TEGTurns(paths []models.TimedPath, horizon models.Time, graph models.Graph)
 			previous := path[stepIndex-1]
 			current := path[stepIndex]
 
-			if current.Time <= previous.Time {
-				return nil, fmt.Errorf("Error: TEG path times must increase")
-			}
-			if current.Station == previous.Station {
+			if current == previous {
 				continue
 			}
-			if current.Time > horizon {
+			if models.Time(stepIndex) > horizon {
 				return nil, fmt.Errorf("Error: TEG path exceeds horizon")
 			}
-			if int(current.Station) >= len(graph.Stations) {
+			if int(current) >= len(graph.Stations) {
 				return nil, fmt.Errorf("Error: TEG path contains invalid station")
 			}
 
-			turnIndex := int(current.Time - 1)
-			move := fmt.Sprintf("T%d-%s", trainIndex+1, graph.Stations[current.Station].Name)
+			turnIndex := stepIndex - 1
+			move := fmt.Sprintf("T%d-%s", trainIndex+1, graph.Stations[current].Name)
 			trainTurns[turnIndex].MovingTrains = append(trainTurns[turnIndex].MovingTrains, move)
 		}
 	}
 	return trainTurns, nil
 }
 
-func orderTEGTrains(paths []models.TimedPath) ([]models.TimedPath, error) {
+func orderTEGTrains(paths []models.Path) ([]models.Path, error) {
 	type timedTrain struct {
-		path      models.TimedPath
-		departure models.Time
+		path      models.Path
+		departure int
 	}
 
 	trains := make([]timedTrain, len(paths))
@@ -122,10 +119,10 @@ func orderTEGTrains(paths []models.TimedPath) ([]models.TimedPath, error) {
 
 		foundDeparture := false
 		for stepIndex := 1; stepIndex < len(path); stepIndex++ {
-			if path[stepIndex].Station == path[stepIndex-1].Station {
+			if path[stepIndex] == path[stepIndex-1] {
 				continue
 			}
-			trains[pathIndex] = timedTrain{path: path, departure: path[stepIndex-1].Time}
+			trains[pathIndex] = timedTrain{path: path, departure: stepIndex - 1}
 			foundDeparture = true
 			break
 		}
@@ -138,7 +135,7 @@ func orderTEGTrains(paths []models.TimedPath) ([]models.TimedPath, error) {
 		return trains[i].departure < trains[j].departure
 	})
 
-	orderedPaths := make([]models.TimedPath, len(trains))
+	orderedPaths := make([]models.Path, len(trains))
 	for trainIndex, train := range trains {
 		orderedPaths[trainIndex] = train.path
 	}

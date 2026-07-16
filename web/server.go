@@ -16,7 +16,6 @@ import (
 	"pathfinder/pathfinder"
 	"pathfinder/scheduler"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -155,8 +154,6 @@ type AnimationTurn struct {
 type AnimationMove struct {
 	Edge      uint32 `json:"edge"`
 	Direction uint8  `json:"direction"`
-	Elapsed   uint32 `json:"elapsed,omitempty"`
-	Duration  uint32 `json:"duration,omitempty"`
 }
 
 func (app *Application) trainHandler(w http.ResponseWriter, r *http.Request) {
@@ -170,28 +167,10 @@ func (app *Application) trainHandler(w http.ResponseWriter, r *http.Request) {
 
 }
 
-type TemporalAnimationKey struct {
-	From    models.StationID
-	To      models.StationID
-	Arrival uint32
-}
-
-type TemporalStationKey struct {
-	Station models.StationID
-	Time    models.Time
-}
-
-type TemporalMovementKey struct {
-	From      models.StationID
-	To        models.StationID
-	Departure models.Time
-	Arrival   models.Time
-}
-
-type TemporalWaitKey struct {
-	Station models.StationID
-	From    models.Time
-	To      models.Time
+type LayeredEdgeKey struct {
+	From models.StationID
+	To   models.StationID
+	Turn uint32
 }
 
 func (app *Application) buildAnimationTurns() []AnimationTurn {
@@ -204,56 +183,11 @@ func (app *Application) buildAnimationTurns() []AnimationTurn {
 }
 
 func (app *Application) buildTEGTurns(seenStations []bool) []AnimationTurn {
-	edgeLookup := make(map[TemporalAnimationKey]AnimationMove)
-	waitLookup := make(map[TemporalWaitKey]AnimationMove)
-	layerCount := uint32(len(app.TrainTurns) + 1)
-	eventTimes := app.tegEventTimes()
-	usedMovements := app.tegUsedMovements()
-	var outputEdge uint32
-
-	for _, edge := range app.Cfg.Graph.Edges {
-		if !seenStations[edge.From] || !seenStations[edge.To] {
-			continue
-		}
-		cost := uint32(edge.Cost)
-
-		for _, departureTime := range eventTimes {
-			departure := uint32(departureTime)
-			arrival := departure + cost
-			if arrival >= layerCount {
-				continue
-			}
-
-			forward := TemporalMovementKey{From: edge.From, To: edge.To, Departure: departureTime, Arrival: models.Time(arrival)}
-			if _, used := usedMovements[forward]; used {
-				edgeLookup[TemporalAnimationKey{From: edge.From, To: edge.To, Arrival: arrival}] = AnimationMove{Edge: outputEdge, Direction: 0}
-				outputEdge++
-			}
-			reverse := TemporalMovementKey{From: edge.To, To: edge.From, Departure: departureTime, Arrival: models.Time(arrival)}
-			if _, used := usedMovements[reverse]; used {
-				edgeLookup[TemporalAnimationKey{From: edge.To, To: edge.From, Arrival: arrival}] = AnimationMove{Edge: outputEdge, Direction: 0}
-				outputEdge++
-			}
-		}
+	localIndex := make([]uint32, len(app.Cfg.Graph.Stations))
+	for stationIndex, stationID := range app.endpointStationOrder(seenStations) {
+		localIndex[stationID] = uint32(stationIndex)
 	}
-
-	activeStations := app.tegActiveStations()
-	waitStations := []models.StationID{app.Cfg.Graph.StationMap[app.Cfg.Start], app.Cfg.Graph.StationMap[app.Cfg.End]}
-	for _, stationID := range waitStations {
-		var previousTime models.Time
-		hasPrevious := false
-		for _, eventTime := range eventTimes {
-			if _, active := activeStations[TemporalStationKey{Station: stationID, Time: eventTime}]; !active {
-				continue
-			}
-			if hasPrevious {
-				waitLookup[TemporalWaitKey{Station: stationID, From: previousTime, To: eventTime}] = AnimationMove{Edge: outputEdge, Direction: 0}
-				outputEdge++
-			}
-			previousTime = eventTime
-			hasPrevious = true
-		}
-	}
+	_, _, edgeLookup := app.buildLayeredEdges(seenStations, localIndex)
 
 	turns := make([]AnimationTurn, len(app.TrainTurns))
 	for turnIndex := range turns {
@@ -263,52 +197,54 @@ func (app *Application) buildTEGTurns(seenStations []bool) []AnimationTurn {
 		}
 	}
 
-	for _, path := range app.TimedPaths {
+	for _, path := range app.Paths {
 		for stepIndex := 1; stepIndex < len(path); stepIndex++ {
 			previous := path[stepIndex-1]
 			current := path[stepIndex]
-			if current.Station == previous.Station || current.Time <= previous.Time || current.Time >= models.Time(layerCount) {
+			if stepIndex > len(turns) {
 				continue
 			}
 
-			key := TemporalAnimationKey{
-				From:    previous.Station,
-				To:      current.Station,
-				Arrival: uint32(current.Time),
-			}
-			animationMove, exists := edgeLookup[key]
+			edgeIndex, exists := edgeLookup[LayeredEdgeKey{From: previous, To: current, Turn: uint32(stepIndex - 1)}]
 			if !exists {
 				continue
 			}
-
-			duration := uint32(current.Time - previous.Time)
-			animationMove.Duration = duration
-			for turn := previous.Time; turn < current.Time; turn++ {
-				animationMove.Elapsed = uint32(turn - previous.Time)
-				turns[turn].Moves = append(turns[turn].Moves, animationMove)
-			}
-		}
-	}
-
-	startID := app.Cfg.Graph.StationMap[app.Cfg.Start]
-	departures := app.tegStartDepartures()
-	for departureIndex := 1; departureIndex < len(departures); departureIndex++ {
-		from := departures[departureIndex-1]
-		to := departures[departureIndex]
-		if to <= from {
-			continue
-		}
-		animationMove, exists := waitLookup[TemporalWaitKey{Station: startID, From: from, To: to}]
-		if !exists {
-			continue
-		}
-		animationMove.Duration = uint32(to - from)
-		for turn := from; turn < to; turn++ {
-			animationMove.Elapsed = uint32(turn - from)
-			turns[turn].Moves = append(turns[turn].Moves, animationMove)
+			turns[stepIndex-1].Moves = append(turns[stepIndex-1].Moves, AnimationMove{Edge: edgeIndex})
 		}
 	}
 	return turns
+}
+
+func (app *Application) buildLayeredEdges(seenStations []bool, localIndex []uint32) ([]uint16, []uint32, map[LayeredEdgeKey]uint32) {
+	layerCount := uint32(len(app.TrainTurns) + 1)
+	stationIDs := app.endpointStationOrder(seenStations)
+	edgeLookup := make(map[LayeredEdgeKey]uint32)
+	var edges []uint16
+	var edgeCosts []uint32
+
+	vertexIndex := func(station models.StationID, layer uint32) uint16 {
+		return uint16(localIndex[station]*layerCount + layer)
+	}
+	addEdge := func(key LayeredEdgeKey) {
+		edgeLookup[key] = uint32(len(edges) / 2)
+		edges = append(edges, vertexIndex(key.From, key.Turn), vertexIndex(key.To, key.Turn+1))
+		edgeCosts = append(edgeCosts, 1)
+	}
+
+	for turn := uint32(0); turn+1 < layerCount; turn++ {
+		for _, edge := range app.Cfg.Graph.Edges {
+			if !seenStations[edge.From] || !seenStations[edge.To] {
+				continue
+			}
+			addEdge(LayeredEdgeKey{From: edge.From, To: edge.To, Turn: turn})
+			addEdge(LayeredEdgeKey{From: edge.To, To: edge.From, Turn: turn})
+		}
+		for _, stationID := range stationIDs {
+			addEdge(LayeredEdgeKey{From: stationID, To: stationID, Turn: turn})
+		}
+	}
+
+	return edges, edgeCosts, edgeLookup
 }
 
 func (app *Application) buildNormalTurns(seenStations []bool) []AnimationTurn {
@@ -347,7 +283,6 @@ func (app *Application) buildNormalTurns(seenStations []bool) []AnimationTurn {
 				continue
 			}
 
-			animationMove.Duration = 1
 			turns[turnIndex].Moves = append(turns[turnIndex].Moves, animationMove)
 			positions[train] = nextID
 		}
@@ -402,9 +337,9 @@ func usedStationLayers(graph models.Graph, startID, endID models.StationID, seen
 	return layers
 }
 
-func normalizeUsedCoordinates(graph models.Graph, startID, endID models.StationID, seenStations []bool, paths []models.Path) []models.Coordinate {
+func normalizeCoordinates(graph models.Graph, startID, endID models.StationID, seenStations []bool, paths []models.Path) []models.Coordinate {
 	layers := usedStationLayers(graph, startID, endID, seenStations)
-	lanes, laneCount := usedStationLanes(len(graph.Stations), paths, startID, endID)
+	lanes, laneCount := stationLanes(len(graph.Stations), paths, startID, endID)
 	coordinates := make([]models.Coordinate, len(graph.Stations))
 	centerY := laneCount - 1
 
@@ -424,65 +359,7 @@ func normalizeUsedCoordinates(graph models.Graph, startID, endID models.StationI
 	return coordinates
 }
 
-func usedStationLanes(stationCount int, paths []models.Path, startID, endID models.StationID) ([]int, int) {
-	lanes := make([]int, stationCount)
-	for stationID := range lanes {
-		lanes[stationID] = -1
-	}
-
-	laneCount := 0
-	for _, path := range paths {
-		lane := -1
-		hasIntermediateStation := false
-		for _, stationID := range path {
-			if stationID == startID || stationID == endID {
-				continue
-			}
-			hasIntermediateStation = true
-			if lanes[stationID] >= 0 {
-				lane = lanes[stationID]
-				break
-			}
-		}
-
-		if !hasIntermediateStation {
-			continue
-		}
-		if lane < 0 {
-			lane = laneCount
-			laneCount++
-		}
-		for _, stationID := range path {
-			if stationID != startID && stationID != endID && lanes[stationID] < 0 {
-				lanes[stationID] = lane
-			}
-		}
-	}
-	if laneCount == 0 {
-		laneCount = 1
-	}
-	return lanes, laneCount
-}
-
-func normalizeTEGCoordinates(graph models.Graph, startID, endID models.StationID, seenStations []bool, paths []models.Path) []models.Coordinate {
-	layers := usedStationLayers(graph, startID, endID, seenStations)
-	lanes, laneCount := tegStationLanes(len(graph.Stations), paths, startID, endID)
-	coordinates := make([]models.Coordinate, len(graph.Stations))
-	centerY := laneCount - 1
-
-	for layer, stationIDs := range layers {
-		for _, stationID := range stationIDs {
-			y := centerY
-			if stationID != startID && stationID != endID && lanes[stationID] >= 0 {
-				y = lanes[stationID] * 2
-			}
-			coordinates[stationID] = models.Coordinate{X: uint16(layer), Y: uint16(y)}
-		}
-	}
-	return coordinates
-}
-
-func tegStationLanes(stationCount int, paths []models.Path, startID, endID models.StationID) ([]int, int) {
+func stationLanes(stationCount int, paths []models.Path, startID, endID models.StationID) ([]int, int) {
 	outgoing := make([][]models.StationID, stationCount)
 	incoming := make([][]models.StationID, stationCount)
 
@@ -572,30 +449,26 @@ func preferredParentLane(station models.StationID, incoming, outgoing [][]models
 }
 
 func (app *Application) formatGraphForOutput() ([]uint16, []uint16, []uint16, []uint16, []uint32) {
-	var timedStations, usedStations, unusedStations, usedEdges, unusedEdges []uint16
+	var usedStations, unusedStations, usedEdges, unusedEdges []uint16
 	var usedEdgeCosts []uint32
-	var seenStations []bool = app.findSeenStations()
+	seenStations := app.findSeenStations()
 	localIndex := make([]uint32, len(app.Cfg.Graph.Stations))
-
-	var normalizedCooridinates []models.Coordinate
+	stationIDs := app.endpointStationOrder(seenStations)
+	var normalizedCoordinates []models.Coordinate
 
 	if !app.Cfg.CoordinateBased {
 		startID := app.Cfg.Graph.StationMap[app.Cfg.Start]
 		endID := app.Cfg.Graph.StationMap[app.Cfg.End]
-		if app.Cfg.Mode == "teg" {
-			normalizedCooridinates = normalizeTEGCoordinates(app.Cfg.Graph, startID, endID, seenStations, app.Paths)
-		} else {
-			normalizedCooridinates = normalizeUsedCoordinates(app.Cfg.Graph, startID, endID, seenStations, app.Paths)
-		}
+		normalizedCoordinates = normalizeCoordinates(app.Cfg.Graph, startID, endID, seenStations, app.Paths)
 	}
 
-	for _, stationID := range app.endpointStationOrder(seenStations) {
+	for _, stationID := range stationIDs {
 		station := app.Cfg.Graph.Stations[stationID]
 		localIndex[stationID] = uint32(len(usedStations) / 3)
 		x, y := station.X, station.Y
 		if !app.Cfg.CoordinateBased {
-			x = normalizedCooridinates[stationID].X
-			y = normalizedCooridinates[stationID].Y
+			x = normalizedCoordinates[stationID].X
+			y = normalizedCoordinates[stationID].Y
 		}
 		usedStations = append(usedStations, x, y, 0)
 	}
@@ -619,145 +492,28 @@ func (app *Application) formatGraphForOutput() ([]uint16, []uint16, []uint16, []
 		return uint16(usedCount + localIndex[id])
 	}
 
-	if app.Cfg.Mode != "teg" {
-		for _, edge := range app.Cfg.Graph.Edges {
-			if seenStations[edge.To] && seenStations[edge.From] {
-				usedEdges = append(usedEdges, vertexIndex(edge.From), vertexIndex(edge.To))
-				usedEdgeCosts = append(usedEdgeCosts, uint32(edge.Cost))
-			} else if app.Cfg.CoordinateBased {
-				unusedEdges = append(unusedEdges, vertexIndex(edge.From), vertexIndex(edge.To))
-			}
-		}
-	}
-
-	eventTimes := app.tegEventTimes()
-	activeStations := app.tegActiveStations()
-	usedMovements := app.tegUsedMovements()
-	temporalVertices := make(map[TemporalStationKey]uint32, len(activeStations))
-
 	if app.Cfg.Mode == "teg" {
-		for _, stationID := range app.endpointStationOrder(seenStations) {
-			for _, eventTime := range eventTimes {
-				key := TemporalStationKey{Station: stationID, Time: eventTime}
-				if _, active := activeStations[key]; !active {
-					continue
-				}
-				coordinateOffset := int(localIndex[stationID]) * 3
-				temporalVertices[key] = uint32(len(timedStations) / 3)
-				timedStations = append(timedStations, usedStations[coordinateOffset], usedStations[coordinateOffset+1], uint16(eventTime))
+		layerCount := len(app.TrainTurns) + 1
+		layeredStations := make([]uint16, 0, len(stationIDs)*layerCount*3)
+		for _, stationID := range stationIDs {
+			coordinateOffset := int(localIndex[stationID]) * 3
+			for layer := 0; layer < layerCount; layer++ {
+				layeredStations = append(layeredStations, usedStations[coordinateOffset], usedStations[coordinateOffset+1], uint16(layer))
 			}
 		}
-	} else {
-		timedStations = usedStations
+		usedEdges, usedEdgeCosts, _ = app.buildLayeredEdges(seenStations, localIndex)
+		return layeredStations, nil, usedEdges, nil, usedEdgeCosts
 	}
 
-	if app.Cfg.Mode == "teg" {
-		for _, edge := range app.Cfg.Graph.Edges {
-			if !seenStations[edge.To] || !seenStations[edge.From] {
-				continue
-			}
-			cost := uint32(edge.Cost)
-			for _, departureTime := range eventTimes {
-				arrivalTime := departureTime + edge.Cost
-				forward := TemporalMovementKey{From: edge.From, To: edge.To, Departure: departureTime, Arrival: arrivalTime}
-				if _, used := usedMovements[forward]; used {
-					forwardFrom := temporalVertices[TemporalStationKey{Station: edge.From, Time: departureTime}]
-					forwardTo := temporalVertices[TemporalStationKey{Station: edge.To, Time: arrivalTime}]
-					usedEdges = append(usedEdges, uint16(forwardFrom), uint16(forwardTo))
-					usedEdgeCosts = append(usedEdgeCosts, cost)
-				}
-				reverse := TemporalMovementKey{From: edge.To, To: edge.From, Departure: departureTime, Arrival: arrivalTime}
-				if _, used := usedMovements[reverse]; used {
-					backwardFrom := temporalVertices[TemporalStationKey{Station: edge.To, Time: departureTime}]
-					backwardTo := temporalVertices[TemporalStationKey{Station: edge.From, Time: arrivalTime}]
-					usedEdges = append(usedEdges, uint16(backwardFrom), uint16(backwardTo))
-					usedEdgeCosts = append(usedEdgeCosts, cost)
-				}
-			}
-		}
-
-		waitStations := []models.StationID{app.Cfg.Graph.StationMap[app.Cfg.Start], app.Cfg.Graph.StationMap[app.Cfg.End]}
-		for _, stationID := range waitStations {
-			var previousTime models.Time
-			var previousVertex uint32
-			hasPrevious := false
-			for _, eventTime := range eventTimes {
-				vertex, active := temporalVertices[TemporalStationKey{Station: stationID, Time: eventTime}]
-				if !active {
-					continue
-				}
-				if hasPrevious {
-					usedEdges = append(usedEdges, uint16(previousVertex), uint16(vertex))
-					usedEdgeCosts = append(usedEdgeCosts, uint32(eventTime-previousTime))
-				}
-				previousTime = eventTime
-				previousVertex = vertex
-				hasPrevious = true
-			}
+	for _, edge := range app.Cfg.Graph.Edges {
+		if seenStations[edge.To] && seenStations[edge.From] {
+			usedEdges = append(usedEdges, vertexIndex(edge.From), vertexIndex(edge.To))
+			usedEdgeCosts = append(usedEdgeCosts, 1)
+		} else if app.Cfg.CoordinateBased {
+			unusedEdges = append(unusedEdges, vertexIndex(edge.From), vertexIndex(edge.To))
 		}
 	}
-
-	usedStations = usedStations[:0]
-
-	return timedStations, unusedStations, usedEdges, unusedEdges, usedEdgeCosts
-}
-
-func (app *Application) tegEventTimes() []models.Time {
-	timeSet := make(map[models.Time]struct{})
-	for _, path := range app.TimedPaths {
-		for stepIndex := 1; stepIndex < len(path); stepIndex++ {
-			previous := path[stepIndex-1]
-			current := path[stepIndex]
-			if current.Station == previous.Station {
-				continue
-			}
-			timeSet[previous.Time] = struct{}{}
-			timeSet[current.Time] = struct{}{}
-		}
-	}
-
-	times := make([]models.Time, 0, len(timeSet))
-	for eventTime := range timeSet {
-		times = append(times, eventTime)
-	}
-	sort.Slice(times, func(i, j int) bool { return times[i] < times[j] })
-	return times
-}
-
-func (app *Application) tegActiveStations() map[TemporalStationKey]struct{} {
-	stations := make(map[TemporalStationKey]struct{})
-	for _, path := range app.TimedPaths {
-		for stepIndex := 1; stepIndex < len(path); stepIndex++ {
-			previous := path[stepIndex-1]
-			current := path[stepIndex]
-			if current.Station == previous.Station {
-				continue
-			}
-			stations[TemporalStationKey{Station: previous.Station, Time: previous.Time}] = struct{}{}
-			stations[TemporalStationKey{Station: current.Station, Time: current.Time}] = struct{}{}
-		}
-	}
-	return stations
-}
-
-func (app *Application) tegUsedMovements() map[TemporalMovementKey]struct{} {
-	movements := make(map[TemporalMovementKey]struct{})
-	for _, path := range app.TimedPaths {
-		for stepIndex := 1; stepIndex < len(path); stepIndex++ {
-			previous := path[stepIndex-1]
-			current := path[stepIndex]
-			if current.Station == previous.Station {
-				continue
-			}
-			movements[TemporalMovementKey{
-				From:      previous.Station,
-				To:        current.Station,
-				Departure: previous.Time,
-				Arrival:   current.Time,
-			}] = struct{}{}
-		}
-	}
-	return movements
+	return usedStations, unusedStations, usedEdges, unusedEdges, usedEdgeCosts
 }
 
 func (app *Application) endpointStationOrder(seenStations []bool) []models.StationID {
@@ -780,18 +536,8 @@ func (app *Application) endpointVertexCounts() (uint16, uint16) {
 		seenStations := app.findSeenStations()
 		return boolCount(seenStations[startID]), boolCount(seenStations[endID])
 	}
-
-	activeStations := app.tegActiveStations()
-	var startCount, endCount uint16
-	for station := range activeStations {
-		if station.Station == startID {
-			startCount++
-		}
-		if station.Station == endID {
-			endCount++
-		}
-	}
-	return startCount, endCount
+	layerCount := uint16(len(app.TrainTurns) + 1)
+	return layerCount, layerCount
 }
 
 func boolCount(value bool) uint16 {
@@ -799,23 +545,6 @@ func boolCount(value bool) uint16 {
 		return 1
 	}
 	return 0
-}
-
-func (app *Application) tegStartDepartures() []models.Time {
-	startID := app.Cfg.Graph.StationMap[app.Cfg.Start]
-	departures := make([]models.Time, 0, len(app.TimedPaths))
-	for _, path := range app.TimedPaths {
-		for stepIndex := 1; stepIndex < len(path); stepIndex++ {
-			previous := path[stepIndex-1]
-			current := path[stepIndex]
-			if previous.Station == startID && current.Station != startID {
-				departures = append(departures, previous.Time)
-				break
-			}
-		}
-	}
-	sort.Slice(departures, func(i, j int) bool { return departures[i] < departures[j] })
-	return departures
 }
 
 func (app *Application) findSeenStations() []bool {
@@ -919,7 +648,6 @@ func (app *Application) serverPathfinder() (string, models.Time, string, error) 
 
 	var turns models.Time
 	var paths []models.Path
-	var timedPaths []models.TimedPath
 	var err error
 	var turnSlice []models.Turn
 
@@ -937,8 +665,7 @@ func (app *Application) serverPathfinder() (string, models.Time, string, error) 
 
 	switch app.Cfg.Mode {
 	case "teg":
-		duration, turns, timedPaths, err = pathfinder.SolveTimeExpandedGraph(app.Cfg.Graph, app.Cfg.Start, app.Cfg.End, app.Cfg.Trains)
-		paths = stationPathsFromTimed(timedPaths)
+		duration, turns, paths, err = pathfinder.SolveTimeExpandedGraph(app.Cfg.Graph, app.Cfg.Start, app.Cfg.End, app.Cfg.Trains)
 	case "mcmf":
 		duration, paths, err = pathfinder.FindMinCostMaxFlowPaths(app.Cfg.Graph, app.Cfg.Start, app.Cfg.End, app.Cfg.Trains)
 	case "dinic":
@@ -952,10 +679,9 @@ func (app *Application) serverPathfinder() (string, models.Time, string, error) 
 	}
 
 	app.Paths = paths
-	app.TimedPaths = timedPaths
 
 	if app.Cfg.Mode == "teg" {
-		turnSlice, err = scheduler.TEGTurns(timedPaths, turns, graph)
+		turnSlice, err = scheduler.TEGTurns(paths, turns, graph)
 	} else {
 		turnSlice, err = scheduler.DefaultScheduler(paths, int(app.Cfg.Trains), graph)
 	}
@@ -974,18 +700,6 @@ func (app *Application) serverPathfinder() (string, models.Time, string, error) 
 	}
 
 	return fmt.Sprint(duration), turns, result, nil
-}
-
-func stationPathsFromTimed(timedPaths []models.TimedPath) []models.Path {
-	paths := make([]models.Path, len(timedPaths))
-	for pathIndex, timedPath := range timedPaths {
-		path := make(models.Path, len(timedPath))
-		for stepIndex, step := range timedPath {
-			path[stepIndex] = step.Station
-		}
-		paths[pathIndex] = path
-	}
-	return paths
 }
 
 func (app *Application) validateURLParams(r *http.Request) error {
@@ -1079,7 +793,6 @@ type Application struct {
 	Cfg             Config
 	TrainTurns      []models.Turn
 	Paths           []models.Path
-	TimedPaths      []models.TimedPath
 }
 
 type Config struct {

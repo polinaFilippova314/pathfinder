@@ -519,16 +519,10 @@ function drawTrains(resources, turn, progress) {
       destinationOffset + 3,
     );
 
-    const duration = Number(move.duration);
-    const elapsed = Number(move.elapsed) || 0;
-    const moveProgress = Number.isFinite(duration) && duration > 0
-      ? Math.max(0, Math.min((elapsed + progress) / duration, 1))
-      : progress;
-
     const trainPosition = new Float32Array([
-      source[0] + (destination[0] - source[0]) * moveProgress,
-      source[1] + (destination[1] - source[1]) * moveProgress,
-      source[2] + (destination[2] - source[2]) * moveProgress,
+      source[0] + (destination[0] - source[0]) * progress,
+      source[1] + (destination[1] - source[1]) * progress,
+      source[2] + (destination[2] - source[2]) * progress,
     ]);
 
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, trainPosition);
