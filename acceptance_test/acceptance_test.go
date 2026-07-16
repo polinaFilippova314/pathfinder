@@ -71,7 +71,7 @@ func TestAcceptanceErrors(t *testing.T) {
 		{"names are invalid", []string{"../data/error_invalid_names.txt", "bond_square", "space_port", "4"}},
 		{"the map does not contain a stations: section", []string{"../data/error_no_station_word.txt", "bond_square", "space_port", "4"}},
 		{"the map does not contain a connections: section", []string{"../data/error_no_connection_word.txt", "bond_square", "space_port", "4"}},
-		{"num of trains > 10 000", []string{"../data/1_test.txt", "bond_square", "space_port", "10001"}},
+		{"num of stations > 10 000", []string{"../data/error_too_many_stations.txt", "s0", "s1", "10"}},
 	}
 	for _, tc := range errorCases {
 		t.Run(tc.name, func(tt *testing.T) {
