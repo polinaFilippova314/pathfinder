@@ -9,6 +9,7 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 	paths := make([]models.Path, 0, count)
 	var currentStation models.StationID
 	var nextStation models.StationID
+	seenEdges := make(map[*models.FlowEdge]struct{})
 
 	for range count {
 		path := models.Path{}
@@ -24,6 +25,7 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 
 			for edgeIndex := range graph[current] {
 				edge := &graph[current][edgeIndex]
+
 				switch mode {
 				case models.ExtractTEG:
 					nextStation, _, _ = decodeTEGNode(edge.To, layerSize)
@@ -35,8 +37,6 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 					continue
 				}
 
-				edge.Capacity++
-
 				switch edge.Type {
 				case models.TypeStart:
 					path = append(path, nextStation)
@@ -45,7 +45,10 @@ func extractUsedPaths(graph [][]models.FlowEdge, source, sink models.FlowNodeID,
 				case models.TypeWait:
 					path = append(path, currentStation)
 				case models.TypeMove:
-
+					if _, exists := seenEdges[edge]; exists {
+						continue
+					}
+					seenEdges[edge] = struct{}{}
 					path = append(path, nextStation)
 				}
 
