@@ -8,6 +8,7 @@ import (
 	"time"
 )
 
+// algorithm state representation
 type MinCostMaxFlow struct {
 	Graph       [][]models.FlowEdge
 	Distance    []models.Cost
@@ -18,39 +19,47 @@ type MinCostMaxFlow struct {
 	Sink        models.FlowNodeID
 }
 
-func newMinCostMaxFlow(count int) *MinCostMaxFlow {
-	return &MinCostMaxFlow{
-		Graph:       make([][]models.FlowEdge, count),
-		Distance:    make([]models.Cost, count),
-		PrevStation: make([]models.FlowNodeID, count),
-		PrevEdge:    make([]models.FlowEdgeIndex, count),
-		Potential:   make([]models.Cost, count),
-	}
-}
-
-func (m *MinCostMaxFlow) AddEdge(from, to models.FlowNodeID, cost models.Cost, capacity models.Capacity, t models.EdgeType) {
-	if capacity <= 0 {
-		return
+// top level function for finding the MCMF paths
+func FindMinCostMaxFlowPaths(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, []models.Path, error) {
+	if start == end {
+		return 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
 	}
 
-	forward := models.FlowEdge{
-		To:           to,
-		ReverseIndex: models.FlowEdgeIndex(len(m.Graph[to])),
-		Capacity:     capacity,
-		Cost:         cost,
-		OriginalCap:  capacity,
-		Type:         t,
+	startTime := time.Now()
+
+	startID, endID := g.StationMap[start], g.StationMap[end]
+
+	d := BuildDinicNetwork(g, startID, endID, models.TrainCount(trains))
+
+	maxFlow := d.MaxFlow(d.Source, d.Sink)
+
+	if maxFlow == 0 {
+		return 0, nil, fmt.Errorf("No flow found between start and end.")
 	}
 
-	reverse := models.FlowEdge{
-		To:           from,
-		ReverseIndex: models.FlowEdgeIndex(len(m.Graph[from])),
-		Capacity:     0,
-		Cost:         -cost,
-	}
+	var paths []models.Path
+	minTime := int(math.MaxUint32)
 
-	m.Graph[from] = append(m.Graph[from], forward)
-	m.Graph[to] = append(m.Graph[to], reverse)
+	m := initMinCostMaxFlow(g, startID, endID, models.InfiniteCapacity)
+
+	for i := models.TrainCount(1); i <= maxFlow; i++ {
+		flow := int(m.RunFlow(1))
+		if flow < int(models.Capacity(i)) {
+			break
+		}
+
+		newPaths, err := extractUsedPaths(m.Graph, m.Source, m.Sink, i, 0, models.ExtractRegular)
+		if err != nil {
+			return 0, nil, err
+		}
+		newLengths := scheduler.CalcLength(newPaths)
+		finish := scheduler.MinimumFinishTime(newLengths, int(trains))
+		if finish < minTime {
+			minTime = finish
+			paths = newPaths
+		}
+	}
+	return time.Since(startTime), paths, nil
 }
 
 func initMinCostMaxFlow(g models.Graph, start models.StationID, end models.StationID, trains models.Capacity) *MinCostMaxFlow {
@@ -122,44 +131,37 @@ func (m *MinCostMaxFlow) RunFlow(pc models.TrainCount) models.TrainCount {
 	return models.TrainCount(flow)
 }
 
-func FindMinCostMaxFlowPaths(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, []models.Path, error) {
-	if start == end {
-		return 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
+func newMinCostMaxFlow(count int) *MinCostMaxFlow {
+	return &MinCostMaxFlow{
+		Graph:       make([][]models.FlowEdge, count),
+		Distance:    make([]models.Cost, count),
+		PrevStation: make([]models.FlowNodeID, count),
+		PrevEdge:    make([]models.FlowEdgeIndex, count),
+		Potential:   make([]models.Cost, count),
+	}
+}
+
+func (m *MinCostMaxFlow) AddEdge(from, to models.FlowNodeID, cost models.Cost, capacity models.Capacity, t models.EdgeType) {
+	if capacity <= 0 {
+		return
 	}
 
-	startTime := time.Now()
-
-	startID, endID := g.StationMap[start], g.StationMap[end]
-
-	d := BuildDinicNetwork(g, startID, endID, models.TrainCount(trains))
-
-	maxFlow := d.MaxFlow(d.Source, d.Sink)
-
-	if maxFlow == 0 {
-		return 0, nil, fmt.Errorf("No flow found between start and end.")
+	forward := models.FlowEdge{
+		To:           to,
+		ReverseIndex: models.FlowEdgeIndex(len(m.Graph[to])),
+		Capacity:     capacity,
+		Cost:         cost,
+		OriginalCap:  capacity,
+		Type:         t,
 	}
 
-	var paths []models.Path
-	minTime := int(math.MaxUint32)
-
-	m := initMinCostMaxFlow(g, startID, endID, models.InfiniteCapacity)
-
-	for i := models.TrainCount(1); i <= maxFlow; i++ {
-		flow := int(m.RunFlow(1))
-		if flow < int(models.Capacity(i)) {
-			break
-		}
-
-		newPaths, err := extractUsedPaths(m.Graph, m.Source, m.Sink, i, 0, models.ExtractRegular)
-		if err != nil {
-			return 0, nil, err
-		}
-		newLengths := scheduler.CalcLength(newPaths)
-		finish := scheduler.MinimumFinishTime(newLengths, int(trains))
-		if finish < minTime {
-			minTime = finish
-			paths = newPaths
-		}
+	reverse := models.FlowEdge{
+		To:           from,
+		ReverseIndex: models.FlowEdgeIndex(len(m.Graph[from])),
+		Capacity:     0,
+		Cost:         -cost,
 	}
-	return time.Since(startTime), paths, nil
+
+	m.Graph[from] = append(m.Graph[from], forward)
+	m.Graph[to] = append(m.Graph[to], reverse)
 }

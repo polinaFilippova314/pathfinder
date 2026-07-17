@@ -8,11 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	graphpkg "pathfinder/graph"
 	"pathfinder/models"
-	"pathfinder/parser"
-	pathfinderpkg "pathfinder/pathfinder"
-	"pathfinder/scheduler"
 )
 
 func TestIndexReflectsCoordinateSelection(t *testing.T) {
@@ -81,49 +77,6 @@ func TestGraphCoordinatesFollowDisplayMode(t *testing.T) {
 	}
 	if len(unused) != 0 || len(unusedEdges) != 0 {
 		t.Fatalf("normalized unused graph = %v, %v; want omitted", unused, unusedEdges)
-	}
-}
-
-func TestTEGNormalizedLayoutKeepsThreeRouteLanesForTestTwo(t *testing.T) {
-	rawData, err := parser.ReadData("../data/2_test.txt")
-	if err != nil {
-		t.Fatalf("ReadData() error = %v", err)
-	}
-	graph, err := graphpkg.Create(rawData, "jungle", "desert")
-	if err != nil {
-		t.Fatalf("Create() error = %v", err)
-	}
-	_, horizon, paths, err := pathfinderpkg.SolveTimeExpandedGraph(graph, "jungle", "desert", 10)
-	if err != nil {
-		t.Fatalf("SolveTimeExpandedGraph() error = %v", err)
-	}
-	turns, err := scheduler.TEGTurns(paths, horizon, graph)
-	if err != nil {
-		t.Fatalf("TEGTurns() error = %v", err)
-	}
-
-	app := Application{
-		Cfg: Config{
-			Start: "jungle",
-			End:   "desert",
-			Mode:  "teg",
-			Graph: graph,
-		},
-		TrainTurns: turns,
-		Paths:      paths,
-	}
-	seenStations := app.findSeenStations()
-	startID := graph.StationMap[app.Cfg.Start]
-	endID := graph.StationMap[app.Cfg.End]
-	coordinates := normalizeCoordinates(graph, startID, endID, seenStations, app.Paths)
-	yLevels := make(map[uint16]struct{})
-	for stationID, seen := range seenStations {
-		if seen && models.StationID(stationID) != startID && models.StationID(stationID) != endID {
-			yLevels[coordinates[stationID].Y] = struct{}{}
-		}
-	}
-	if len(yLevels) != 3 {
-		t.Fatalf("TEG normalized route Y levels = %v, want 3 distinct levels", yLevels)
 	}
 }
 

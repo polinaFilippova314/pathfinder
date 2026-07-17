@@ -6,6 +6,7 @@ import (
 	"time"
 )
 
+// finds a set of as many possible simulateneous greedy paths as possible
 func GreedyBFS(start string, end string, graph models.Graph) (time.Duration, []models.Path, error) {
 	if start == end {
 		return 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
@@ -35,6 +36,8 @@ func GreedyBFS(start string, end string, graph models.Graph) (time.Duration, []m
 	}
 	return time.Since(startTime), result, nil
 }
+
+// finds a single shortest path through the graph
 func defaultBFS(start string, end string, graph models.Graph, usedEdges []bool, visitedLocal []bool, cameFrom []models.StationID, cameFromEdge []models.GraphEdgeID) (models.Path, error) {
 	path := models.Path{}
 	var startID models.StationID
@@ -77,6 +80,7 @@ outer:
 			if visitedLocal[next] {
 				continue
 			}
+
 			visitedLocal[next] = true
 			cameFrom[next] = current
 			cameFromEdge[next] = v
@@ -87,6 +91,7 @@ outer:
 			}
 		}
 	}
+
 	//return the path
 	current := endID
 	if !found {
@@ -98,6 +103,7 @@ outer:
 		current = cameFrom[current]
 	}
 	path = append(path, startID)
+
 	//reverse
 	for i, j := 0, len(path)-1; i < j; i, j = i+1, j-1 {
 		path[i], path[j] = path[j], path[i]

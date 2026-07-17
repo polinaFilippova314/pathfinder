@@ -6,6 +6,71 @@ import (
 	"time"
 )
 
+// top level time expanded graph solver
+func SolveTimeExpandedGraph(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, models.Time, []models.Path, error) {
+	if start == end {
+		return 0, 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
+	}
+
+	if trains > 65535 {
+		return 0, 0, nil, fmt.Errorf("Error: Too many trains, TEG maxes out at 65535. [%v]", trains)
+	}
+
+	startTime := time.Now()
+
+	startID, endID := g.StationMap[start], g.StationMap[end]
+
+	d := BuildDinicNetwork(g, startID, endID, models.TrainCount(trains))
+
+	maxFlow := d.MaxFlow(d.Source, d.Sink)
+
+	if maxFlow == 0 {
+		return 0, 0, nil, fmt.Errorf("No flow found between start and end.")
+	}
+
+	paths, err := extractUsedPaths(d.Graph, d.Source, d.Sink, maxFlow, 0, models.ExtractRegular)
+	if err != nil {
+		return 0, 0, nil, err
+	}
+
+	longest, _ := parsePaths(paths)
+	minPathLength := g.ShortestPath
+	max := models.Time(calculateHorizon(maxFlow, trains, longest))
+	min := models.Time(calculateHorizon(maxFlow, trains, int(minPathLength)))
+
+	costPerTurn := 1500 + 6*len(g.Stations) + 4*len(g.Edges)
+	totalCost := int(max) * costPerTurn
+
+	if totalCost > 5_000_000 {
+		return 0, 0, nil, fmt.Errorf("Too expensive, TEG will take forever!")
+	}
+
+	var best *Dinic
+	var middle models.Time
+
+	for min < max {
+		middle = min + (max-min)/2
+		bigger, _ := canFinishWithinHorizon(g, startID, endID, trains, middle)
+		if bigger {
+			max = middle
+		} else {
+			min = middle + 1
+		}
+	}
+
+	ok, best := canFinishWithinHorizon(g, startID, endID, trains, min)
+	if !ok {
+		return 0, 0, nil, fmt.Errorf("Error: Something wrong with the final finish check in TEG")
+	}
+
+	paths, err = extractUsedPaths(best.Graph, best.Source, best.Sink, trains, best.LayerSize, models.ExtractTEG)
+	if err != nil {
+		return 0, 0, nil, err
+	}
+	return time.Since(startTime), min, paths, nil
+}
+
+// build the graph to run the pathfinding through, uses the same AddEdge as dinics, and the function is there.
 func buildTimeExpandedGraph(g models.Graph, start, end models.StationID, horizon models.Time, trains models.TrainCount) *Dinic {
 	maxLayers := horizon + 1
 	layerSize := models.FlowNodeID(len(g.Stations) * 2)
@@ -78,67 +143,4 @@ func canFinishWithinHorizon(g models.Graph, start, end models.StationID, trains 
 	d := buildTimeExpandedGraph(g, start, end, horizon, trains)
 	result := d.MaxFlow(d.Source, d.Sink)
 	return result >= trains, d
-}
-
-func SolveTimeExpandedGraph(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, models.Time, []models.Path, error) {
-	if start == end {
-		return 0, 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
-	}
-
-	if trains > 65535 {
-		return 0, 0, nil, fmt.Errorf("Error: Too many trains, TEG maxes out at 65535. [%v]", trains)
-	}
-
-	startTime := time.Now()
-
-	startID, endID := g.StationMap[start], g.StationMap[end]
-
-	d := BuildDinicNetwork(g, startID, endID, models.TrainCount(trains))
-
-	maxFlow := d.MaxFlow(d.Source, d.Sink)
-
-	if maxFlow == 0 {
-		return 0, 0, nil, fmt.Errorf("No flow found between start and end.")
-	}
-
-	paths, err := extractUsedPaths(d.Graph, d.Source, d.Sink, maxFlow, 0, models.ExtractRegular)
-	if err != nil {
-		return 0, 0, nil, err
-	}
-
-	longest, _ := parsePaths(paths)
-	minPathLength := g.ShortestPath
-	max := models.Time(calculateHorizon(maxFlow, trains, longest))
-	min := models.Time(calculateHorizon(maxFlow, trains, int(minPathLength)))
-
-	costPerTurn := 1500 + 6*len(g.Stations) + 4*len(g.Edges)
-	totalCost := int(max) * costPerTurn
-
-	if totalCost > 5_000_000 {
-		return 0, 0, nil, fmt.Errorf("Too expensive, TEG will take forever!")
-	}
-
-	var best *Dinic
-	var middle models.Time
-
-	for min < max {
-		middle = min + (max-min)/2
-		bigger, _ := canFinishWithinHorizon(g, startID, endID, trains, middle)
-		if bigger {
-			max = middle
-		} else {
-			min = middle + 1
-		}
-	}
-
-	ok, best := canFinishWithinHorizon(g, startID, endID, trains, min)
-	if !ok {
-		return 0, 0, nil, fmt.Errorf("Error: Something wrong with the final finish check in TEG")
-	}
-
-	paths, err = extractUsedPaths(best.Graph, best.Source, best.Sink, trains, best.LayerSize, models.ExtractTEG)
-	if err != nil {
-		return 0, 0, nil, err
-	}
-	return time.Since(startTime), min, paths, nil
 }

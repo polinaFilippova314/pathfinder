@@ -1,5 +1,4 @@
 // Used for shortest-path searches inside min-cost max-flow.
-
 package pathfinder
 
 import (

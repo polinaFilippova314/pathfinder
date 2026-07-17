@@ -5,9 +5,6 @@ if (!gl) {
   throw new Error("no webGL, better luck next computer.");
 }
 
-gl.enable(gl.BLEND);
-gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-
 const loadGraphButton = document.getElementById("loadGraph");
 const playbackButton = document.getElementById("playback");
 const animationSlider = document.getElementById("animation-slider");
@@ -17,32 +14,9 @@ const turnDisplay = document.getElementById("turn-display");
 const turnsElement = document.querySelector(".turns");
 const toggleUnusedButton = document.getElementById("toggleVisibility");
 
-let graphLoaded = false;
-let graphLoading = false;
-let graphResources = null;
-let graphAbortController = null;
-let currentTurn = 0;
-let turnCount = 0;
-let animationTurns = [];
-let animationFrame = null;
-let showUnusedGraph = true;
-
-let graphYaw = 0;
-let graphPitch = 0;
-let graphDragging = false;
-let previousPointerX = 0;
-let previousPointerY = 0;
-let graphZoom = 0.75;
-
 const rotationSensitivity = 0.01;
 const minimumPitch = -Math.PI / 2 + 0.05;
 const maximumPitch = Math.PI / 2 - 0.05;
-
-turnCount = Number(turnsElement.dataset.turnCount) || 0;
-animationSlider.max = turnCount;
-
-gl.viewport(0, 0, canvas.width, canvas.height);
-gl.clear(gl.COLOR_BUFFER_BIT);
 
 const vertexShaderSource = `#version 300 es
   precision highp float;
@@ -104,6 +78,62 @@ const fragmentShaderSource = `#version 300 es
   }
   `;
 
+const identityMatrix = new Float32Array([
+  1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
+]);
+
+let graphLoaded = false;
+let graphLoading = false;
+let graphResources = null;
+let graphAbortController = null;
+let currentTurn = 0;
+let turnCount = 0;
+let animationTurns = [];
+let animationFrame = null;
+let showUnusedGraph = true;
+
+let graphYaw = 0;
+let graphPitch = 0;
+let graphDragging = false;
+let previousPointerX = 0;
+let previousPointerY = 0;
+let graphZoom = 0.75;
+
+let animationPlaying = false;
+
+function clamp(value, minimum, maximum) {
+  return Math.max(minimum, Math.min(value, maximum));
+}
+
+function createRotationMatrix(pitch, yaw, scale) {
+  const cx = Math.cos(pitch);
+  const sx = Math.sin(pitch);
+  const cy = Math.cos(yaw);
+  const sy = Math.sin(yaw);
+
+  return new Float32Array([
+    scale * cy,
+    scale * sx * sy,
+    scale * -cx * sy,
+    0,
+
+    0,
+    scale * cx,
+    scale * sx,
+    0,
+
+    scale * sy,
+    scale * -sx * cy,
+    scale * cx * cy,
+    0,
+
+    0,
+    0,
+    0,
+    1,
+  ]);
+}
+
 function createLayerPlaneVertices(graph) {
   const vertices = [];
   const layerTimes = new Set();
@@ -137,55 +167,6 @@ function createLayerPlaneVertices(graph) {
   return new Float32Array(vertices);
 }
 
-function createRotationMatrix(pitch, yaw, scale) {
-  const cx = Math.cos(pitch);
-  const sx = Math.sin(pitch);
-  const cy = Math.cos(yaw);
-  const sy = Math.sin(yaw);
-
-  return new Float32Array([
-    scale * cy,
-    scale * sx * sy,
-    scale * -cx * sy,
-    0,
-
-    0,
-    scale * cx,
-    scale * sx,
-    0,
-
-    scale * sy,
-    scale * -sx * cy,
-    scale * cx * cy,
-    0,
-
-    0,
-    0,
-    0,
-    1,
-  ]);
-}
-
-function clamp(value, minimum, maximum) {
-  return Math.max(minimum, Math.min(value, maximum));
-}
-
-async function fetchAnimationTurns(signal) {
-  const response = await fetch("/api/trains", { signal });
-
-  if (!response.ok) {
-    throw new Error(`train turn request failed: ${response.status}`);
-  }
-  const turns = await response.json();
-
-  if (!Array.isArray(turns)) {
-    throw new Error("Invalid train turn response");
-  }
-  return turns;
-}
-
-const program = gl.createProgram();
-
 function compileShader(type, source) {
   const shader = gl.createShader(type);
   gl.shaderSource(shader, source);
@@ -196,6 +177,8 @@ function compileShader(type, source) {
   }
   return shader;
 }
+
+const program = gl.createProgram();
 
 gl.attachShader(program, compileShader(gl.VERTEX_SHADER, vertexShaderSource));
 gl.attachShader(
@@ -209,6 +192,16 @@ if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
 }
 
 gl.useProgram(program);
+
+const uniforms = {
+  drawingStations: gl.getUniformLocation(program, "drawingStations"),
+  drawingColor: gl.getUniformLocation(program, "drawingColor"),
+  coordinateMin: gl.getUniformLocation(program, "coordinateMin"),
+  coordinateMax: gl.getUniformLocation(program, "coordinateMax"),
+  layerCount: gl.getUniformLocation(program, "layerCount"),
+  modelMatrix: gl.getUniformLocation(program, "modelMatrix"),
+  projectionMatrix: gl.getUniformLocation(program, "projectionMatrix"),
+};
 
 async function fetchGraph(signal) {
   const response = await fetch("/api/graph", { signal });
@@ -278,6 +271,20 @@ async function fetchGraph(signal) {
     startVertexCount,
     endVertexCount,
   };
+}
+
+async function fetchAnimationTurns(signal) {
+  const response = await fetch("/api/trains", { signal });
+
+  if (!response.ok) {
+    throw new Error(`train turn request failed: ${response.status}`);
+  }
+  const turns = await response.json();
+
+  if (!Array.isArray(turns)) {
+    throw new Error("Invalid train turn response");
+  }
+  return turns;
 }
 
 function createGraphResources(graph) {
@@ -361,34 +368,39 @@ function createGraphResources(graph) {
   };
 }
 
-const uniforms = {
-  drawingStations: gl.getUniformLocation(program, "drawingStations"),
-  drawingColor: gl.getUniformLocation(program, "drawingColor"),
-  coordinateMin: gl.getUniformLocation(program, "coordinateMin"),
-  coordinateMax: gl.getUniformLocation(program, "coordinateMax"),
-  layerCount: gl.getUniformLocation(program, "layerCount"),
-  modelMatrix: gl.getUniformLocation(program, "modelMatrix"),
-  projectionMatrix: gl.getUniformLocation(program, "projectionMatrix"),
-};
+function cleanupGraph() {
+  stopPlayback();
+  graphAbortController?.abort();
+  graphAbortController = null;
 
-const identityMatrix = new Float32Array([
-  1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
-]);
-
-function drawLayerPlanes(resources) {
-  const planeCount = resources.layerPlaneVertexCount / 6;
-  if (planeCount === 0) {
-    return;
+  if (graphResources) {
+    gl.deleteBuffer(graphResources.stationBuffer);
+    gl.deleteBuffer(graphResources.edgeBuffer);
+    gl.deleteVertexArray(graphResources.vertexArray);
+    gl.deleteBuffer(graphResources.trainBuffer);
+    gl.deleteVertexArray(graphResources.trainVertexArray);
+    gl.deleteBuffer(graphResources.layerPlaneBuffer);
+    gl.deleteVertexArray(graphResources.layerPlaneVertexArray);
+    graphResources = null;
   }
+  gl.bindVertexArray(null);
+  gl.bindBuffer(gl.ARRAY_BUFFER, null);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+  gl.clear(gl.COLOR_BUFFER_BIT);
 
-  gl.bindVertexArray(resources.layerPlaneVertexArray);
-  gl.uniform1i(uniforms.drawingStations, 0);
+  graphLoaded = false;
+  graphLoading = false;
 
-  const alpha = Math.min(0.07, 0.4 / planeCount);
+  showUnusedGraph = true;
+  updateUnusedButton();
+  toggleUnusedButton.disabled = true;
 
-  gl.uniform4f(uniforms.drawingColor, 0.18, 0.28, 0.42, alpha);
+  setTurn(0);
+  updateUnusedButton();
+  setTurnControlsEnabled(false);
 
-  gl.drawArrays(gl.TRIANGLES, 0, resources.layerPlaneVertexCount);
+  loadGraphButton.disabled = false;
+  loadGraphButton.textContent = "Load Graph";
 }
 
 function drawScene(turn, progress) {
@@ -418,6 +430,22 @@ function drawScene(turn, progress) {
   drawLayerPlanes(graphResources);
   drawNetwork(graphResources, showUnusedGraph);
   drawTrains(graphResources, turn, progress);
+}
+
+function drawLayerPlanes(resources) {
+  const planeCount = resources.layerPlaneVertexCount / 6;
+  if (planeCount === 0) {
+    return;
+  }
+
+  gl.bindVertexArray(resources.layerPlaneVertexArray);
+  gl.uniform1i(uniforms.drawingStations, 0);
+
+  const alpha = Math.min(0.07, 0.4 / planeCount);
+
+  gl.uniform4f(uniforms.drawingColor, 0.18, 0.28, 0.42, alpha);
+
+  gl.drawArrays(gl.TRIANGLES, 0, resources.layerPlaneVertexCount);
 }
 
 function drawNetwork(resources, showUnused) {
@@ -530,22 +558,67 @@ function setTurn(nextTurn) {
   drawScene(currentTurn);
 }
 
-animationSlider.addEventListener("input", () => {
-  stopPlayback();
-  setTurn(animationSlider.value);
-});
+function setTurnControlsEnabled(enabled) {
+  animationSlider.disabled = !enabled;
+  previousTurnButton.disabled = !enabled;
+  nextTurnButton.disabled = !enabled;
+  playbackButton.disabled = !enabled;
+}
 
-previousTurnButton.addEventListener("click", () => {
-  stopPlayback();
-  setTurn(currentTurn - 1);
-});
+function startPlayback() {
+  if (!graphLoaded) {
+    return;
+  }
+  if (currentTurn >= turnCount) {
+    setTurn(0);
+  }
+  animationPlaying = true;
+  playbackButton.textContent = "Stop";
 
-nextTurnButton.addEventListener("click", () => {
-  stopPlayback();
   animateNextTurn();
-});
+}
 
-drawScene(0, 0);
+function stopPlayback() {
+  animationPlaying = false;
+  playbackButton.textContent = "Play";
+  if (animationFrame !== null) {
+    cancelAnimationFrame(animationFrame);
+    animationFrame = null;
+  }
+  drawScene(currentTurn);
+}
+
+function animateNextTurn() {
+  if (animationFrame !== null || currentTurn >= turnCount) {
+    return;
+  }
+  const animatedTurn = currentTurn;
+  const nextTurn = currentTurn + 1;
+  const duration = 500;
+  const startedAt = performance.now();
+
+  function frame(now) {
+    const progress = Math.min((now - startedAt) / duration, 1);
+
+    drawScene(animatedTurn, progress);
+    if (progress < 1) {
+      animationFrame = requestAnimationFrame(frame);
+      return;
+    }
+
+    animationFrame = null;
+    currentTurn = nextTurn;
+    animationSlider.value = currentTurn;
+    turnDisplay.textContent = `Turn ${currentTurn} / ${turnCount}`;
+    if (animationPlaying && currentTurn < turnCount) {
+      animateNextTurn();
+    } else if (currentTurn >= turnCount) {
+      animationPlaying = false;
+      playbackButton.textContent = "Play";
+    }
+  }
+  animationFrame = requestAnimationFrame(frame);
+}
 
 async function loadGraph() {
   if (graphLoaded || graphLoading) {
@@ -597,6 +670,8 @@ function updateUnusedButton() {
     : "Show Unused";
 }
 
+loadGraphButton.addEventListener("click", loadGraph);
+
 toggleUnusedButton.addEventListener("click", () => {
   if (!graphResources) {
     return;
@@ -606,76 +681,20 @@ toggleUnusedButton.addEventListener("click", () => {
   drawScene(currentTurn, 0);
 });
 
-loadGraphButton.addEventListener("click", loadGraph);
-
-function cleanupGraph() {
+animationSlider.addEventListener("input", () => {
   stopPlayback();
-  graphAbortController?.abort();
-  graphAbortController = null;
+  setTurn(animationSlider.value);
+});
 
-  if (graphResources) {
-    gl.deleteBuffer(graphResources.stationBuffer);
-    gl.deleteBuffer(graphResources.edgeBuffer);
-    gl.deleteVertexArray(graphResources.vertexArray);
-    gl.deleteBuffer(graphResources.trainBuffer);
-    gl.deleteVertexArray(graphResources.trainVertexArray);
-    gl.deleteBuffer(graphResources.layerPlaneBuffer);
-    gl.deleteVertexArray(graphResources.layerPlaneVertexArray);
-    graphResources = null;
-  }
-  gl.bindVertexArray(null);
-  gl.bindBuffer(gl.ARRAY_BUFFER, null);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
-  gl.clear(gl.COLOR_BUFFER_BIT);
+previousTurnButton.addEventListener("click", () => {
+  stopPlayback();
+  setTurn(currentTurn - 1);
+});
 
-  graphLoaded = false;
-  graphLoading = false;
-
-  showUnusedGraph = true;
-  updateUnusedButton();
-  toggleUnusedButton.disabled = true;
-
-  setTurn(0);
-  updateUnusedButton();
-  setTurnControlsEnabled(false);
-
-  loadGraphButton.disabled = false;
-  loadGraphButton.textContent = "Load Graph";
-}
-
-function animateNextTurn() {
-  if (animationFrame !== null || currentTurn >= turnCount) {
-    return;
-  }
-  const animatedTurn = currentTurn;
-  const nextTurn = currentTurn + 1;
-  const duration = 500;
-  const startedAt = performance.now();
-
-  function frame(now) {
-    const progress = Math.min((now - startedAt) / duration, 1);
-
-    drawScene(animatedTurn, progress);
-    if (progress < 1) {
-      animationFrame = requestAnimationFrame(frame);
-      return;
-    }
-
-    animationFrame = null;
-    currentTurn = nextTurn;
-    animationSlider.value = currentTurn;
-    turnDisplay.textContent = `Turn ${currentTurn} / ${turnCount}`;
-    if (animationPlaying && currentTurn < turnCount) {
-      animateNextTurn();
-    } else if (currentTurn >= turnCount) {
-      animationPlaying = false;
-      playbackButton.textContent = "Play";
-    }
-  }
-  animationFrame = requestAnimationFrame(frame);
-}
-
-let animationPlaying = false;
+nextTurnButton.addEventListener("click", () => {
+  stopPlayback();
+  animateNextTurn();
+});
 
 playbackButton.addEventListener("click", () => {
   if (animationPlaying) {
@@ -684,38 +703,6 @@ playbackButton.addEventListener("click", () => {
     startPlayback();
   }
 });
-
-function startPlayback() {
-  if (!graphLoaded) {
-    return;
-  }
-  if (currentTurn >= turnCount) {
-    setTurn(0);
-  }
-  animationPlaying = true;
-  playbackButton.textContent = "Stop";
-
-  animateNextTurn();
-}
-
-function stopPlayback() {
-  animationPlaying = false;
-  playbackButton.textContent = "Play";
-  if (animationFrame !== null) {
-    cancelAnimationFrame(animationFrame);
-    animationFrame = null;
-  }
-  drawScene(currentTurn);
-}
-
-function setTurnControlsEnabled(enabled) {
-  animationSlider.disabled = !enabled;
-  previousTurnButton.disabled = !enabled;
-  nextTurnButton.disabled = !enabled;
-  playbackButton.disabled = !enabled;
-}
-
-setTurnControlsEnabled(false);
 
 canvas.addEventListener("pointermove", (event) => {
   if (!graphDragging) {
@@ -764,3 +751,16 @@ canvas.addEventListener(
   },
   { passive: false },
 );
+
+gl.enable(gl.BLEND);
+gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+turnCount = Number(turnsElement.dataset.turnCount) || 0;
+animationSlider.max = turnCount;
+
+gl.viewport(0, 0, canvas.width, canvas.height);
+gl.clear(gl.COLOR_BUFFER_BIT);
+
+setTurnControlsEnabled(false);
+
+drawScene(0, 0);

@@ -1,12 +1,13 @@
+// used for finding the initial maxFlow, to know where to stop our more expensive MCMF calculations
 package pathfinder
 
 import (
 	"fmt"
-	"math"
 	"pathfinder/models"
 	"time"
 )
 
+// the struct represents the current state of the algorithm
 type Dinic struct {
 	Level     []int
 	Work      []int
@@ -18,37 +19,90 @@ type Dinic struct {
 	Max       int
 }
 
-func NewDinic(count int) *Dinic {
-	return &Dinic{
-		Graph: make([][]models.FlowEdge, count),
-		Level: make([]int, count),
-		Work:  make([]int, count),
+func FindDinicPaths(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, []models.Path, error) {
+	if start == end {
+		return 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
 	}
+	startTime := time.Now()
+	startID, endID := g.StationMap[start], g.StationMap[end]
+	d := BuildDinicNetwork(g, startID, endID, models.TrainCount(trains))
+	maxFlow := d.MaxFlow(d.Source, d.Sink)
+	paths, err := extractUsedPaths(d.Graph, d.Source, d.Sink, maxFlow, 0, models.ExtractRegular)
+	if err != nil {
+		return 0, nil, err
+	}
+	return time.Since(startTime), paths, nil
 }
 
-func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Cost, capacity models.Capacity, t models.EdgeType) {
-	if capacity <= 0 {
-		return
+func BuildDinicNetwork(g models.Graph, start models.StationID, end models.StationID, trains models.TrainCount) *Dinic {
+	source := models.FlowNodeID(len(g.Stations) * 2)
+	sink := source + 1
+	d := NewDinic(len(g.Stations)*2 + 2)
+	d.Source = source
+	d.Sink = sink
+
+	d.AddEdge(source, inNode(start), 0, models.InfiniteCapacity, models.TypeStart)
+	d.AddEdge(outNode(end), sink, 0, models.InfiniteCapacity, models.TypeEnd)
+
+	for stationID, station := range g.Stations {
+		d.AddEdge(
+			inNode(models.StationID(stationID)),
+			outNode(models.StationID(stationID)),
+			0,
+			station.Capacity,
+			models.TypeInternal,
+		)
 	}
 
-	forward := models.FlowEdge{
-		To:           to,
-		ReverseIndex: models.FlowEdgeIndex(len(d.Graph[to])),
-		Capacity:     capacity,
-		Cost:         cost,
-		OriginalCap:  capacity,
-		Type:         t,
-	}
+	for _, edge := range g.Edges {
 
-	reverse := models.FlowEdge{
-		To:           from,
-		ReverseIndex: models.FlowEdgeIndex(len(d.Graph[from])),
-		Capacity:     0,
-		Cost:         -cost,
-	}
+		d.AddEdge(
+			outNode(edge.From),
+			inNode(edge.To),
+			1,
+			1,
+			models.TypeMove,
+		)
 
-	d.Graph[from] = append(d.Graph[from], forward)
-	d.Graph[to] = append(d.Graph[to], reverse)
+		d.AddEdge(
+			outNode(edge.To),
+			inNode(edge.From),
+			1,
+			1,
+			models.TypeMove,
+		)
+	}
+	return d
+}
+
+func inNode(id models.StationID) models.FlowNodeID {
+	return models.FlowNodeID(id) * 2
+}
+
+func outNode(id models.StationID) models.FlowNodeID {
+	return models.FlowNodeID(id)*2 + 1
+}
+
+func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) models.TrainCount {
+
+	total := 0
+
+	for d.buildLevels(source, sink) {
+		for i := range d.Work {
+			d.Work[i] = 0
+		}
+
+		for {
+			pushed := d.pushFlow(source, sink, models.InfiniteCapacity)
+			if pushed == 0 {
+				break
+			}
+
+			total += int(pushed)
+		}
+	}
+	d.Max = total
+	return models.TrainCount(total)
 }
 
 func (d *Dinic) buildLevels(start, end models.FlowNodeID) bool {
@@ -116,130 +170,35 @@ func (d *Dinic) pushFlow(current, end models.FlowNodeID, pushed models.Capacity)
 	return 0
 }
 
-func (d *Dinic) MaxFlow(source, sink models.FlowNodeID) models.TrainCount {
-
-	total := 0
-
-	for d.buildLevels(source, sink) {
-		for i := range d.Work {
-			d.Work[i] = 0
-		}
-
-		for {
-			pushed := d.pushFlow(source, sink, models.InfiniteCapacity)
-			if pushed == 0 {
-				break
-			}
-
-			total += int(pushed)
-		}
+func NewDinic(count int) *Dinic {
+	return &Dinic{
+		Graph: make([][]models.FlowEdge, count),
+		Level: make([]int, count),
+		Work:  make([]int, count),
 	}
-	d.Max = total
-	return models.TrainCount(total)
 }
 
-func BuildDinicNetwork(g models.Graph, start models.StationID, end models.StationID, trains models.TrainCount) *Dinic {
-	source := models.FlowNodeID(len(g.Stations) * 2)
-	sink := source + 1
-	d := NewDinic(len(g.Stations)*2 + 2)
-	d.Source = source
-	d.Sink = sink
-
-	d.AddEdge(source, inNode(start), 0, models.InfiniteCapacity, models.TypeStart)
-	d.AddEdge(outNode(end), sink, 0, models.InfiniteCapacity, models.TypeEnd)
-
-	for stationID, station := range g.Stations {
-		d.AddEdge(
-			inNode(models.StationID(stationID)),
-			outNode(models.StationID(stationID)),
-			0,
-			station.Capacity,
-			models.TypeInternal,
-		)
+func (d *Dinic) AddEdge(from, to models.FlowNodeID, cost models.Cost, capacity models.Capacity, t models.EdgeType) {
+	if capacity <= 0 {
+		return
 	}
 
-	for _, edge := range g.Edges {
-
-		d.AddEdge(
-			outNode(edge.From),
-			inNode(edge.To),
-			1,
-			1,
-			models.TypeMove,
-		)
-
-		d.AddEdge(
-			outNode(edge.To),
-			inNode(edge.From),
-			1,
-			1,
-			models.TypeMove,
-		)
-	}
-	return d
-}
-
-func inNode(id models.StationID) models.FlowNodeID {
-	return models.FlowNodeID(id) * 2
-}
-
-func outNode(id models.StationID) models.FlowNodeID {
-	return models.FlowNodeID(id)*2 + 1
-}
-
-func FindDinicPaths(g models.Graph, start, end string, trains models.TrainCount) (time.Duration, []models.Path, error) {
-	if start == end {
-		return 0, nil, fmt.Errorf("Error: Start and End stations cannot be the same. [%v]", start)
-	}
-	startTime := time.Now()
-	startID, endID := g.StationMap[start], g.StationMap[end]
-	d := BuildDinicNetwork(g, startID, endID, models.TrainCount(trains))
-	maxFlow := d.MaxFlow(d.Source, d.Sink)
-	paths, err := extractUsedPaths(d.Graph, d.Source, d.Sink, maxFlow, 0, models.ExtractRegular)
-	if err != nil {
-		return 0, nil, err
-	}
-	return time.Since(startTime), paths, nil
-}
-func BFS(start models.StationID, end models.StationID, g models.Graph) ([]uint32, error) {
-	distances := make([]uint32, len(g.Stations))
-	for i := range distances {
-		distances[i] = math.MaxUint32
+	forward := models.FlowEdge{
+		To:           to,
+		ReverseIndex: models.FlowEdgeIndex(len(d.Graph[to])),
+		Capacity:     capacity,
+		Cost:         cost,
+		OriginalCap:  capacity,
+		Type:         t,
 	}
 
-	distances[start] = 0
-
-	buffer := []models.StationID{start}
-
-	for head := 0; head < len(buffer); head++ {
-		current := buffer[head]
-
-		for _, edgeID := range g.Adjacency[current] {
-			edge := g.Edges[edgeID]
-			next, err := findNext(edge, current)
-			if err != nil {
-				return nil, err
-			}
-
-			if distances[next] != math.MaxUint32 {
-				continue
-			}
-			distances[next] = distances[current] + 1
-			if next == end {
-				continue
-			}
-			buffer = append(buffer, models.StationID(next))
-		}
+	reverse := models.FlowEdge{
+		To:           from,
+		ReverseIndex: models.FlowEdgeIndex(len(d.Graph[from])),
+		Capacity:     0,
+		Cost:         -cost,
 	}
-	return distances, nil
-}
 
-func findNext(edge models.GraphEdge, station models.StationID) (models.StationID, error) {
-	if edge.From == station {
-		return edge.To, nil
-	}
-	if edge.To == station {
-		return edge.From, nil
-	}
-	return edge.To, fmt.Errorf("Error: Something went terribly wrong with finding next edge in BFS")
+	d.Graph[from] = append(d.Graph[from], forward)
+	d.Graph[to] = append(d.Graph[to], reverse)
 }
