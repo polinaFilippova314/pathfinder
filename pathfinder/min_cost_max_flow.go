@@ -43,8 +43,8 @@ func FindMinCostMaxFlowPaths(g models.Graph, start, end string, trains models.Tr
 	m := initMinCostMaxFlow(g, startID, endID, models.InfiniteCapacity)
 
 	for i := models.TrainCount(1); i <= maxFlow; i++ {
-		flow := int(m.RunFlow(1))
-		if flow < int(models.Capacity(i)) {
+		addedFlow := int(m.RunFlow(1))
+		if addedFlow != int(models.Capacity(1)) {
 			break
 		}
 
