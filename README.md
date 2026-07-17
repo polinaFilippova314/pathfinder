@@ -79,7 +79,7 @@ victoria-st_pancras
 
 | Mode | Algorithm | Description |
 |------|-----------|-------------|
-| `bfs` | BFS | Node-disjoint paths via repeated BFS with shared edge tracking |
+| `greedy bfs` | greedy BFS | Node-disjoint paths via repeated BFS with shared edge tracking 
 | `dinic` | Dinic | Max-flow using Dinic's algorithm with node-splitting |
 | `mcmf` | Min-Cost Max-Flow | Optimal flow with cost minimization |
 | `teg` | Time-Expanded Graph | Models time as a dimension for optimal scheduling |
@@ -96,6 +96,31 @@ The program reports errors to stderr and exits gracefully for:
 - Invalid station names or coordinates
 - Invalid number of trains
 
+## Testing
+
+### Acceptance tests
+
+Acceptance tests run the compiled binary end-to-end against network map files in `data/` and verify correctness and error handling.
+
+```bash
+go test ./acceptance_test/... -v
+```
+
+The test suite:
+- Builds the binary automatically before running
+- Checks that valid inputs produce a schedule within the expected number of turns
+- Checks that invalid inputs (wrong arguments, missing stations, no path, invalid map files) produce errors with non-zero exit code
+- Cleans up the binary after tests complete
+
+**`TestAcceptanceErrors`** — verifies that invalid inputs produce a non-zero exit code and an `Error:` message in stderr. Covers:
+
+- No arguments or too few/many arguments
+- Invalid number of trains (negative, non-integer)
+- Non-existent start or end station
+- Start and end station are the same
+- No path between stations
+- Invalid map files (negative coordinates, duplicate names, invalid station names, missing sections, too many stations)
+- 
 ## Bonus features
 
 - **Web visualizer** — animated graph with train movements, launched with `--web`
