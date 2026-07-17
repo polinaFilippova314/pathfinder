@@ -115,7 +115,6 @@ var schedulerCase2 = struct {
 		[]models.Path{{1, 2, 3}}),
 }
 
-// Case 3 — два пути разной длины, 3 поезда
 var schedulerCase3 = struct {
 	paths []models.Path
 	num   int
@@ -137,7 +136,6 @@ var schedulerCase3 = struct {
 		[]models.Path{{1, 2}, {1, 3, 4, 2}}),
 }
 
-// Case 4 — один поезд, один путь
 var schedulerCase4 = struct {
 	paths []models.Path
 	num   int
@@ -157,7 +155,6 @@ var schedulerCase4 = struct {
 		[]models.Path{{1, 2, 3}}),
 }
 
-// Case 5 — много поездов, два коротких пути
 var schedulerCase5 = struct {
 	paths []models.Path
 	num   int
