@@ -9,6 +9,7 @@ import (
 func Flow(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
 	return DefaultScheduler(paths, num, graph)
 }
+
 func DefaultScheduler(paths []models.Path, num int, graph models.Graph) ([]models.Turn, error) {
 	if len(paths) == 0 {
 		return nil, fmt.Errorf("Error: DefaultScheduler recieved empty path slice [%v]", paths)
